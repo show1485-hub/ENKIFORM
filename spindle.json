@@ -1,12 +1,15 @@
 {
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "봇카드 제작 도우미",
   "identifier": "lv_botcard_maker",
   "author": "show1485-hub",
   "github": "https://github.com/show1485-hub/Lunibotmaker",
   "homepage": "https://github.com/show1485-hub/Lunibotmaker",
   "description": "플랫폼 설정 텍스트·이미지를 봇카드로 이식하거나, 연결된 AI로 봇카드를 제작해 루미버스 캐릭터로 바로 저장. 이름·설명·성격·시나리오·첫 메시지·예시 대화·태그·아바타 지원.",
-  "permissions": ["characters", "generation"],
+  "permissions": [
+    "characters",
+    "generation"
+  ],
   "entry_backend": "dist/backend.js",
   "entry_frontend": "dist/frontend.js",
   "minimum_lumiverse_version": "1.2.5"

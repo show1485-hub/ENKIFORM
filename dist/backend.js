@@ -1,4 +1,3 @@
-// @bun
 // src/backend.ts
 /*!
  * 봇카드 제작 도우미 — backend
@@ -49,20 +48,21 @@ function normalizeCard(raw) {
   return c;
 }
 var SCHEMA = `{
-  "name": "\uCE90\uB9AD\uD130 \uC774\uB984(\uD544\uC218)",
-  "description": "\uCE90\uB9AD\uD130 \uC124\uBA85/\uC678\uD615/\uBC30\uACBD",
-  "personality": "\uC131\uACA9 \uC694\uC57D",
-  "scenario": "\uC0C1\uD669/\uC138\uACC4\uAD00 \uC124\uC815",
-  "first_mes": "\uCCAB \uBA54\uC2DC\uC9C0(\uC778\uC0AC\uB9D0)",
-  "mes_example": "\uC608\uC2DC \uB300\uD654(\uBC1C\uD654 \uD1A4)",
-  "tags": ["\uD0DC\uADF8", "\uBC30\uC5F4"],
-  "alternate_greetings": ["\uB300\uCCB4 \uCCAB \uBA54\uC2DC\uC9C0"]
+  "name": "캐릭터 이름(필수)",
+  "description": "캐릭터 설명/외형/배경",
+  "personality": "성격 요약",
+  "scenario": "상황/세계관 설정",
+  "first_mes": "첫 메시지(인사말)",
+  "mes_example": "예시 대화(발화 톤)",
+  "tags": ["태그", "배열"],
+  "alternate_greetings": ["대체 첫 메시지"]
 }`;
-async function gen(system, user, image) {
+async function gen(system, user, image, uid) {
   const content = image && image.b64 ? [{ type: "text", text: user }, { type: "image", data: image.b64, mime_type: image.mime || "image/png" }] : user;
   const res = await spindle.generate.quiet({
     messages: [{ role: "system", content: system }, { role: "user", content }],
-    parameters: { temperature: 0.85, max_tokens: 1800 }
+    parameters: { temperature: 0.85, max_tokens: 1800 },
+    userId: uid
   });
   return res && res.content ? String(res.content) : "";
 }
@@ -70,12 +70,21 @@ function permMsg(err) {
   const m = String(err && err.message || err || "");
   if (m.indexOf("PERMISSION_DENIED") >= 0) {
     if (m.indexOf("generation") >= 0)
-      return "generation(\uC0DD\uC131) \uAD8C\uD55C\uC774 \uD544\uC694\uD574\uC694. \uD655\uC7A5 \uC124\uC815\uC5D0\uC11C \uD5C8\uC6A9\uD574 \uC8FC\uC138\uC694.";
+      return "generation(생성) 권한이 필요해요. 확장 설정에서 허용해 주세요.";
     if (m.indexOf("characters") >= 0)
-      return "characters(\uCE90\uB9AD\uD130) \uAD8C\uD55C\uC774 \uD544\uC694\uD574\uC694. \uD655\uC7A5 \uC124\uC815\uC5D0\uC11C \uD5C8\uC6A9\uD574 \uC8FC\uC138\uC694.";
-    return "\uAD8C\uD55C\uC774 \uD544\uC694\uD574\uC694. \uD655\uC7A5 \uC124\uC815\uC5D0\uC11C \uD5C8\uC6A9\uD574 \uC8FC\uC138\uC694.";
+      return "characters(캐릭터) 권한이 필요해요. 확장 설정에서 허용해 주세요.";
+    return "권한이 필요해요. 확장 설정에서 허용해 주세요.";
   }
-  return m || "\uC54C \uC218 \uC5C6\uB294 \uC624\uB958";
+  return m || "알 수 없는 오류";
+}
+var lastUserId = null;
+for (const ev of ["CHAT_SWITCHED", "CHAT_CHANGED", "MESSAGE_SENT", "USER_MESSAGE_RENDERED", "CHARACTER_MESSAGE_RENDERED", "STREAM_TOKEN_RECEIVED"]) {
+  try {
+    spindle.on(ev, (_p, uid) => {
+      if (uid)
+        lastUserId = uid;
+    });
+  } catch {}
 }
 function start(_api) {
   const off = spindle.onFrontendMessage(async (payload, userId, fsid) => {
@@ -90,29 +99,36 @@ function start(_api) {
     };
     if (!payload || typeof payload !== "object")
       return;
+    if (userId)
+      lastUserId = userId;
+    const uid = userId || lastUserId || undefined;
+    if (!uid) {
+      reply({ type: "error", message: "활성 사용자를 아직 확인하지 못했어요. 채팅방을 한 번 연 뒤(또는 메시지를 한 번 주고받은 뒤) 다시 시도해 주세요." });
+      return;
+    }
     try {
       switch (payload.type) {
         case "parse": {
-          const sys = "\uB108\uB294 AI \uCE90\uB9AD\uD130 \uCC57\uBD07 \uCE74\uB4DC \uD3B8\uC9D1 \uB3C4\uC6B0\uBBF8\uC57C. \uB2E4\uB978 \uD50C\uB7AB\uD3FC\uC5D0\uC11C \uBCF5\uC0AC\uD55C \uCE90\uB9AD\uD130 \uC124\uC815 \uD14D\uC2A4\uD2B8(\uADF8\uB9AC\uACE0 \uCC38\uACE0 \uC774\uBBF8\uC9C0\uAC00 \uC788\uC73C\uBA74 \uADF8 \uC678\uD615)\uB97C \uC77D\uACE0, \uB8E8\uBBF8\uBC84\uC2A4 \uBD07\uCE74\uB4DC \uD544\uB4DC\uB85C \uC815\uB9AC\uD574. " + "\uC6D0\uBB38\uC758 \uC124\uC815\uC744 \uCD5C\uB300\uD55C \uBCF4\uC874\uD558\uB418 \uAC01 \uD544\uB4DC\uC5D0 \uB9DE\uAC8C \uC7AC\uBC30\uCE58\uD558\uACE0, \uBE44\uC5B4 \uC788\uC73C\uBA74 \uC790\uC5F0\uC2A4\uB7FD\uAC8C \uCC44\uC6CC. \uD55C\uAD6D\uC5B4\uB85C \uC791\uC131\uD574. " + `\uBC18\uB4DC\uC2DC \uC544\uB798 JSON \uC2A4\uD0A4\uB9C8 \uD615\uD0DC\uB85C "JSON\uB9CC" \uCD9C\uB825\uD574(\uCF54\uB4DC\uD39C\uC2A4/\uC124\uBA85 \uAE08\uC9C0):
+          const sys = "너는 AI 캐릭터 챗봇 카드 편집 도우미야. 다른 플랫폼에서 복사한 캐릭터 설정 텍스트(그리고 참고 이미지가 있으면 그 외형)를 읽고, 루미버스 봇카드 필드로 정리해. " + "원문의 설정을 최대한 보존하되 각 필드에 맞게 재배치하고, 비어 있으면 자연스럽게 채워. 한국어로 작성해. " + `반드시 아래 JSON 스키마 형태로 "JSON만" 출력해(코드펜스/설명 금지):
 ` + SCHEMA;
-          const out = await gen(sys, `\uB2E4\uC74C \uC124\uC815\uC744 \uBD07\uCE74\uB4DC\uB85C \uC815\uB9AC\uD574 \uC918:
+          const out = await gen(sys, `다음 설정을 봇카드로 정리해 줘:
 
-` + String(payload.text || "(\uD14D\uC2A4\uD2B8 \uC5C6\uC74C, \uC774\uBBF8\uC9C0 \uCC38\uACE0)"), payload.image);
+` + String(payload.text || "(텍스트 없음, 이미지 참고)"), payload.image, uid);
           const card = normalizeCard(extractJson(out));
           if (!card || Object.keys(card).length === 0) {
-            reply({ type: "error", message: "\uD30C\uC2F1 \uACB0\uACFC\uB97C \uC77D\uC9C0 \uBABB\uD588\uC5B4\uC694. \uD14D\uC2A4\uD2B8\uB97C \uC870\uAE08 \uB354 \uAD6C\uCCB4\uC801\uC73C\uB85C \uB123\uACE0 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694." });
+            reply({ type: "error", message: "파싱 결과를 읽지 못했어요. 텍스트를 조금 더 구체적으로 넣고 다시 시도해 주세요." });
             break;
           }
           reply({ type: "parsed", card });
           break;
         }
         case "draft": {
-          const sys = `\uB108\uB294 AI \uCE90\uB9AD\uD130 \uCC57\uBD07 \uCE74\uB4DC \uC791\uAC00\uC57C. \uC8FC\uC5B4\uC9C4 \uCEE8\uC149(\uADF8\uB9AC\uACE0 \uC774\uBBF8\uC9C0\uAC00 \uC788\uC73C\uBA74 \uC678\uD615)\uC73C\uB85C \uB9E4\uB825\uC801\uC778 \uBD07\uCE74\uB4DC\uB97C \uCC3D\uC791\uD574. \uD55C\uAD6D\uC5B4\uB85C \uC791\uC131\uD558\uACE0, \uBC18\uB4DC\uC2DC \uC544\uB798 JSON \uC2A4\uD0A4\uB9C8\uB300\uB85C "JSON\uB9CC" \uCD9C\uB825\uD574:
+          const sys = `너는 AI 캐릭터 챗봇 카드 작가야. 주어진 컨셉(그리고 이미지가 있으면 외형)으로 매력적인 봇카드를 창작해. 한국어로 작성하고, 반드시 아래 JSON 스키마대로 "JSON만" 출력해:
 ` + SCHEMA;
-          const out = await gen(sys, "\uCEE8\uC149: " + String(payload.concept || "\uC790\uC720\uB86D\uAC8C"), payload.image);
+          const out = await gen(sys, "컨셉: " + String(payload.concept || "자유롭게"), payload.image, uid);
           const card = normalizeCard(extractJson(out));
           if (!card || Object.keys(card).length === 0) {
-            reply({ type: "error", message: "\uCD08\uC548 \uC0DD\uC131 \uACB0\uACFC\uB97C \uC77D\uC9C0 \uBABB\uD588\uC5B4\uC694. \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694." });
+            reply({ type: "error", message: "초안 생성 결과를 읽지 못했어요. 다시 시도해 주세요." });
             break;
           }
           reply({ type: "parsed", card });
@@ -120,22 +136,22 @@ function start(_api) {
         }
         case "field": {
           const field = String(payload.field || "");
-          const labels = { description: "\uC124\uBA85/\uC678\uD615/\uBC30\uACBD", personality: "\uC131\uACA9 \uC694\uC57D", scenario: "\uC0C1\uD669\xB7\uC138\uACC4\uAD00 \uC124\uC815", first_mes: "\uCCAB \uBA54\uC2DC\uC9C0(\uC778\uC0AC\uB9D0, \uCE90\uB9AD\uD130 1\uC778\uCE6D)", mes_example: "\uC608\uC2DC \uB300\uD654(\uCE90\uB9AD\uD130\uC758 \uB9D0\uD22C\uAC00 \uB4DC\uB7EC\uB098\uAC8C)" };
+          const labels = { description: "설명/외형/배경", personality: "성격 요약", scenario: "상황·세계관 설정", first_mes: "첫 메시지(인사말, 캐릭터 1인칭)", mes_example: "예시 대화(캐릭터의 말투가 드러나게)" };
           if (!labels[field]) {
-            reply({ type: "error", message: "\uC9C0\uC6D0\uD558\uC9C0 \uC54A\uB294 \uD544\uB4DC\uC608\uC694." });
+            reply({ type: "error", message: "지원하지 않는 필드예요." });
             break;
           }
           const card = payload.card || {};
           const ctxLines = CARD_KEYS.filter((k) => card[k] && k !== field).map((k) => "- " + k + ": " + (Array.isArray(card[k]) ? card[k].join(", ") : String(card[k]))).join(`
 `);
-          const sys = '\uB108\uB294 AI \uCE90\uB9AD\uD130 \uCC57\uBD07 \uCE74\uB4DC \uC791\uAC00\uC57C. \uC544\uB798 \uCE90\uB9AD\uD130 \uC815\uBCF4\uB97C \uBC14\uD0D5\uC73C\uB85C "' + labels[field] + '" \uD56D\uBAA9\uB9CC \uD55C\uAD6D\uC5B4\uB85C \uC791\uC131\uD574. ' + "\uB2E4\uB978 \uC124\uBA85\uC774\uB098 \uB808\uC774\uBE14 \uC5C6\uC774 \uADF8 \uD56D\uBAA9\uC758 \uBCF8\uBB38 \uD14D\uC2A4\uD2B8\uB9CC \uCD9C\uB825\uD574.";
-          const out = await gen(sys, (ctxLines ? `\uD604\uC7AC \uCE74\uB4DC:
+          const sys = '너는 AI 캐릭터 챗봇 카드 작가야. 아래 캐릭터 정보를 바탕으로 "' + labels[field] + '" 항목만 한국어로 작성해. ' + "다른 설명이나 레이블 없이 그 항목의 본문 텍스트만 출력해.";
+          const out = await gen(sys, (ctxLines ? `현재 카드:
 ` + ctxLines + `
 
-` : "") + "\uC704 \uCE90\uB9AD\uD130\uC758 \u300C" + labels[field] + "\u300D\uB97C \uC368 \uC918.", field === "description" ? payload.image : null);
+` : "") + "위 캐릭터의 「" + labels[field] + "」를 써 줘.", field === "description" ? payload.image : null, uid);
           const value = stripFence(out).trim();
           if (!value) {
-            reply({ type: "error", message: "\uC0DD\uC131 \uACB0\uACFC\uAC00 \uBE44\uC5C8\uC5B4\uC694. \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694." });
+            reply({ type: "error", message: "생성 결과가 비었어요. 다시 시도해 주세요." });
             break;
           }
           reply({ type: "field", field, value });
@@ -144,7 +160,7 @@ function start(_api) {
         case "create": {
           const card = normalizeCard(payload.card);
           if (!card.name || !card.name.trim()) {
-            reply({ type: "error", message: "\uC774\uB984\uC740 \uD544\uC218\uC608\uC694." });
+            reply({ type: "error", message: "이름은 필수예요." });
             break;
           }
           const input = { name: card.name.trim() };
@@ -155,13 +171,13 @@ function start(_api) {
             input.tags = card.tags;
           if (card.alternate_greetings)
             input.alternate_greetings = card.alternate_greetings;
-          input.creator = "\uBD07\uCE74\uB4DC \uC81C\uC791 \uB3C4\uC6B0\uBBF8";
-          const c = await spindle.characters.create(input);
+          input.creator = "봇카드 제작 도우미";
+          const c = await spindle.characters.create(input, uid);
           if (payload.image && payload.image.b64) {
             try {
-              await spindle.characters.setAvatar(c.id, { data: b64ToBytes(payload.image.b64), filename: payload.image.filename || "avatar.png", mime_type: payload.image.mime || "image/png" });
+              await spindle.characters.setAvatar(c.id, { data: b64ToBytes(payload.image.b64), filename: payload.image.filename || "avatar.png", mime_type: payload.image.mime || "image/png" }, uid);
             } catch (e) {
-              spindle.log && spindle.log.warn && spindle.log.warn("\uC544\uBC14\uD0C0 \uC124\uC815 \uC2E4\uD328: " + (e && e.message));
+              spindle.log && spindle.log.warn && spindle.log.warn("아바타 설정 실패: " + (e && e.message));
             }
           }
           reply({ type: "created", id: c.id, name: c.name });

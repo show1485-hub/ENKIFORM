@@ -57,13 +57,14 @@ const SCHEMA = `{
   "alternate_greetings": ["대체 첫 메시지"]
 }`;
 
-async function gen(system: string, user: string, image: any): Promise<string> {
+async function gen(system: string, user: string, image: any, uid?: string): Promise<string> {
   const content = image && image.b64
     ? [{ type: 'text', text: user }, { type: 'image', data: image.b64, mime_type: image.mime || 'image/png' }]
     : user;
   const res = await spindle.generate.quiet({
     messages: [{ role: 'system', content: system }, { role: 'user', content }],
     parameters: { temperature: 0.85, max_tokens: 1800 },
+    userId: uid,
   });
   return res && res.content ? String(res.content) : '';
 }
@@ -78,6 +79,13 @@ function permMsg(err: any): string {
   return m || '알 수 없는 오류';
 }
 
+// operator-scoped 확장에서는 프런트 메시지의 userId가 비어 올 수 있어,
+// 이벤트(2번째 인자가 userId)로 유효한 사용자 ID를 확보해 둔다.
+let lastUserId: string | null = null;
+for (const ev of ['CHAT_SWITCHED', 'CHAT_CHANGED', 'MESSAGE_SENT', 'USER_MESSAGE_RENDERED', 'CHARACTER_MESSAGE_RENDERED', 'STREAM_TOKEN_RECEIVED']) {
+  try { spindle.on(ev, (_p: any, uid?: string) => { if (uid) lastUserId = uid; }); } catch {}
+}
+
 export function start(_api?: any) {
   const off = spindle.onFrontendMessage(async (payload: any, userId?: string, fsid?: string) => {
     const reply = (p: any) => {
@@ -85,6 +93,9 @@ export function start(_api?: any) {
       catch { try { spindle.sendToFrontend({ ...p, reqId: payload && payload.reqId }); } catch {} }
     };
     if (!payload || typeof payload !== 'object') return;
+    if (userId) lastUserId = userId;
+    const uid: string | undefined = (userId || lastUserId) || undefined;
+    if (!uid) { reply({ type: 'error', message: '활성 사용자를 아직 확인하지 못했어요. 채팅방을 한 번 연 뒤(또는 메시지를 한 번 주고받은 뒤) 다시 시도해 주세요.' }); return; }
 
     try {
       switch (payload.type) {
@@ -93,7 +104,7 @@ export function start(_api?: any) {
           const sys = '너는 AI 캐릭터 챗봇 카드 편집 도우미야. 다른 플랫폼에서 복사한 캐릭터 설정 텍스트(그리고 참고 이미지가 있으면 그 외형)를 읽고, 루미버스 봇카드 필드로 정리해. '
             + '원문의 설정을 최대한 보존하되 각 필드에 맞게 재배치하고, 비어 있으면 자연스럽게 채워. 한국어로 작성해. '
             + '반드시 아래 JSON 스키마 형태로 "JSON만" 출력해(코드펜스/설명 금지):\n' + SCHEMA;
-          const out = await gen(sys, '다음 설정을 봇카드로 정리해 줘:\n\n' + String(payload.text || '(텍스트 없음, 이미지 참고)'), payload.image);
+          const out = await gen(sys, '다음 설정을 봇카드로 정리해 줘:\n\n' + String(payload.text || '(텍스트 없음, 이미지 참고)'), payload.image, uid);
           const card = normalizeCard(extractJson(out));
           if (!card || Object.keys(card).length === 0) { reply({ type: 'error', message: '파싱 결과를 읽지 못했어요. 텍스트를 조금 더 구체적으로 넣고 다시 시도해 주세요.' }); break; }
           reply({ type: 'parsed', card });
@@ -102,7 +113,7 @@ export function start(_api?: any) {
         // 컨셉 한 줄 → 전체 카드 초안 생성
         case 'draft': {
           const sys = '너는 AI 캐릭터 챗봇 카드 작가야. 주어진 컨셉(그리고 이미지가 있으면 외형)으로 매력적인 봇카드를 창작해. 한국어로 작성하고, 반드시 아래 JSON 스키마대로 "JSON만" 출력해:\n' + SCHEMA;
-          const out = await gen(sys, '컨셉: ' + String(payload.concept || '자유롭게'), payload.image);
+          const out = await gen(sys, '컨셉: ' + String(payload.concept || '자유롭게'), payload.image, uid);
           const card = normalizeCard(extractJson(out));
           if (!card || Object.keys(card).length === 0) { reply({ type: 'error', message: '초안 생성 결과를 읽지 못했어요. 다시 시도해 주세요.' }); break; }
           reply({ type: 'parsed', card });
@@ -118,7 +129,7 @@ export function start(_api?: any) {
             .map((k) => '- ' + k + ': ' + (Array.isArray(card[k]) ? card[k].join(', ') : String(card[k]))).join('\n');
           const sys = '너는 AI 캐릭터 챗봇 카드 작가야. 아래 캐릭터 정보를 바탕으로 "' + labels[field] + '" 항목만 한국어로 작성해. '
             + '다른 설명이나 레이블 없이 그 항목의 본문 텍스트만 출력해.';
-          const out = await gen(sys, (ctxLines ? ('현재 카드:\n' + ctxLines + '\n\n') : '') + '위 캐릭터의 「' + labels[field] + '」를 써 줘.', field === 'description' ? payload.image : null);
+          const out = await gen(sys, (ctxLines ? ('현재 카드:\n' + ctxLines + '\n\n') : '') + '위 캐릭터의 「' + labels[field] + '」를 써 줘.', field === 'description' ? payload.image : null, uid);
           const value = stripFence(out).trim();
           if (!value) { reply({ type: 'error', message: '생성 결과가 비었어요. 다시 시도해 주세요.' }); break; }
           reply({ type: 'field', field, value });
@@ -133,10 +144,10 @@ export function start(_api?: any) {
           if (card.tags) input.tags = card.tags;
           if (card.alternate_greetings) input.alternate_greetings = card.alternate_greetings;
           input.creator = '봇카드 제작 도우미';
-          const c = await spindle.characters.create(input);
+          const c = await spindle.characters.create(input, uid);
           if (payload.image && payload.image.b64) {
             try {
-              await spindle.characters.setAvatar(c.id, { data: b64ToBytes(payload.image.b64), filename: payload.image.filename || 'avatar.png', mime_type: payload.image.mime || 'image/png' });
+              await spindle.characters.setAvatar(c.id, { data: b64ToBytes(payload.image.b64), filename: payload.image.filename || 'avatar.png', mime_type: payload.image.mime || 'image/png' }, uid);
             } catch (e) { spindle.log && spindle.log.warn && spindle.log.warn('아바타 설정 실패: ' + ((e as any) && (e as any).message)); }
           }
           reply({ type: 'created', id: c.id, name: c.name });
