@@ -11,9 +11,11 @@ const STYLE_ATTR = 'data-enkiform-chatfix';
 const DLG_ATTR = 'data-enki-dlg';
 const KEY = 'enkiform.chatfix';
 
+// 상태창·카드 같은 UI(not-prose, 표, 목록, flex/grid 상자) 안쪽은 건드리지 않음
+const UI = '.not-prose, .not-island-prose, table, ul, ol, li, button, details, summary, [style*="display:flex"], [style*="display: flex"], [style*="grid"]';
 const CSS = `
-  p { margin: 0 0 1.1em !important; }
-  p:last-child { margin-bottom: 0 !important; }
+  p:not(:is(${UI}) p) { margin: 0 0 1.1em !important; line-height: inherit; }
+  p:not(:is(${UI}) p):last-child { margin-bottom: 0 !important; }
   [${DLG_ATTR}] { display: block !important; margin: 0.45em 0 !important; }
   p > [${DLG_ATTR}]:first-child { margin-top: 0 !important; }
 `;
@@ -33,11 +35,15 @@ export function startChatFix(doc: Document): { refresh: () => void; stop: () => 
   let scheduled = false;
   let stopped = false;
 
+  // 상자 안에 일반 글(문단)이 하나라도 있으면 대상. 상태창만 있는 상자는 제외
   const isProseIsland = (sr: ShadowRoot) => {
-    // 커스텀 HTML UI는 루미버스가 기본 스타일을 빼거나 not-prose 표시를 둔다
-    if (!sr.querySelector('style[data-lumi-island-base]')) return false;
-    if (sr.querySelector('.not-prose, .not-island-prose')) return false;
-    return true;
+    for (const p of Array.from(sr.querySelectorAll('p'))) {
+      if (!p.closest(UI) && (p.textContent || '').trim().length > 0) return true;
+    }
+    for (const el of Array.from(sr.querySelectorAll('span[style*="color"], font[color]'))) {
+      if (!el.closest(UI) && QUOTE_START.test(el.textContent || '')) return true;
+    }
+    return false;
   };
 
   const patchRoot = (sr: ShadowRoot) => {
@@ -53,7 +59,7 @@ export function startChatFix(doc: Document): { refresh: () => void; stop: () => 
     sr.querySelectorAll<HTMLElement>('span[style*="color"], font[color]').forEach((el) => {
       if (el.hasAttribute(DLG_ATTR)) return;
       // 표·목록·버튼 같은 UI 안은 제외, 문단/블록 바로 아래의 대사만
-      if (el.closest('table, ul, ol, li, button, summary, details, [style*="display:flex"], [style*="display: flex"], [style*="grid"]')) return;
+      if (el.closest(UI)) return;
       const parent = el.parentElement;
       if (parent && parent.tagName === 'SPAN') return;
       const txt = el.textContent || '';

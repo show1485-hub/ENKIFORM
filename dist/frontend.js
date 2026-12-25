@@ -264,9 +264,10 @@ function trimBlock(s) {
 var STYLE_ATTR = "data-enkiform-chatfix";
 var DLG_ATTR = "data-enki-dlg";
 var KEY = "enkiform.chatfix";
+var UI = '.not-prose, .not-island-prose, table, ul, ol, li, button, details, summary, [style*="display:flex"], [style*="display: flex"], [style*="grid"]';
 var CSS = `
-  p { margin: 0 0 1.1em !important; }
-  p:last-child { margin-bottom: 0 !important; }
+  p:not(:is(${UI}) p) { margin: 0 0 1.1em !important; line-height: inherit; }
+  p:not(:is(${UI}) p):last-child { margin-bottom: 0 !important; }
   [${DLG_ATTR}] { display: block !important; margin: 0.45em 0 !important; }
   p > [${DLG_ATTR}]:first-child { margin-top: 0 !important; }
 `;
@@ -289,11 +290,15 @@ function startChatFix(doc) {
   let scheduled = false;
   let stopped = false;
   const isProseIsland = (sr) => {
-    if (!sr.querySelector("style[data-lumi-island-base]"))
-      return false;
-    if (sr.querySelector(".not-prose, .not-island-prose"))
-      return false;
-    return true;
+    for (const p of Array.from(sr.querySelectorAll("p"))) {
+      if (!p.closest(UI) && (p.textContent || "").trim().length > 0)
+        return true;
+    }
+    for (const el of Array.from(sr.querySelectorAll('span[style*="color"], font[color]'))) {
+      if (!el.closest(UI) && QUOTE_START.test(el.textContent || ""))
+        return true;
+    }
+    return false;
   };
   const patchRoot = (sr) => {
     if (stopped)
@@ -315,7 +320,7 @@ function startChatFix(doc) {
     sr.querySelectorAll('span[style*="color"], font[color]').forEach((el) => {
       if (el.hasAttribute(DLG_ATTR))
         return;
-      if (el.closest('table, ul, ol, li, button, summary, details, [style*="display:flex"], [style*="display: flex"], [style*="grid"]'))
+      if (el.closest(UI))
         return;
       const parent = el.parentElement;
       if (parent && parent.tagName === "SPAN")
