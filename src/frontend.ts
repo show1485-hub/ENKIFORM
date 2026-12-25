@@ -4,6 +4,8 @@
  * 이식(붙여넣기/이미지 → 자동 분류) · 제작(연결된 AI로 필드 생성) → 루미버스 캐릭터 저장.
  */
 
+import { quickParse } from './parse';
+
 type Ctx = any;
 
 const ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="9" r="2.4"/><path d="M8 16c.8-1.8 2.2-2.6 4-2.6S15.2 14.2 16 16M8 20.5h8"/></svg>';
@@ -17,8 +19,42 @@ const CSS = `
 .bcm-card{background:var(--lumiverse-surface,#1c2029);border:1px solid var(--lumiverse-border,#333a47);border-radius:12px;padding:12px;margin-bottom:12px}
 .bcm-top{margin-bottom:14px}
 .bcm-lbl{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--lumiverse-text-muted,#9aa3ae);margin:0 2px 5px}
-.bcm input[type=text],.bcm textarea{width:100%;background:var(--lumiverse-bg,#12151c);color:var(--lumiverse-text,#e7e9ee);border:1px solid var(--lumiverse-border,#333a47);border-radius:9px;padding:9px 11px;font:inherit;font-size:14px;resize:vertical}
-.bcm textarea{min-height:60px;line-height:1.5}
+.bcm input[type=text],.bcm textarea{width:100%;background:var(--lumiverse-bg,#12151c);color:var(--lumiverse-text,#e7e9ee);border:1px solid var(--lumiverse-border,#333a47);border-radius:9px;padding:9px 11px;font:inherit;font-size:14px;transition:border-color .2s,box-shadow .2s,background-color .2s}
+.bcm textarea{min-height:64px;line-height:1.6;resize:none;overflow:hidden;display:block}
+.bcm textarea.bcm-big{min-height:130px}
+.bcm-cnt{font-weight:600;font-size:11px;opacity:.7;margin-left:6px}
+.bcm-flash{animation:bcmflash 1.2s ease-out}
+@keyframes bcmflash{0%{border-color:var(--lumiverse-primary,#7c6cf0);box-shadow:0 0 0 3px color-mix(in srgb,var(--lumiverse-primary,#7c6cf0) 45%,transparent);background-color:color-mix(in srgb,var(--lumiverse-primary,#7c6cf0) 14%,var(--lumiverse-bg,#12151c))}100%{box-shadow:0 0 0 0 transparent}}
+.bcm-chip{display:none;margin-top:8px;font-size:12.5px;line-height:1.5;padding:8px 10px;border-radius:9px;background:color-mix(in srgb,var(--lumiverse-primary,#7c6cf0) 12%,transparent);color:var(--lumiverse-text,#e7e9ee)}
+.bcm-chip.warn{background:color-mix(in srgb,#e0a84f 16%,transparent)}
+.bcm-prof{display:flex;gap:14px;align-items:flex-start}
+.bcm-av{width:100px;height:100px;flex:none;border-radius:22px;border:2px dashed var(--lumiverse-border,#333a47);display:flex;align-items:center;justify-content:center;text-align:center;font-size:11.5px;font-weight:700;line-height:1.35;color:var(--lumiverse-text-muted,#9aa3ae);cursor:pointer;position:relative;overflow:hidden;background:var(--lumiverse-bg,#12151c);transition:border-color .2s}
+.bcm-av:hover{border-color:var(--lumiverse-primary,#7c6cf0)}
+.bcm-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bcm-av.has{border-style:solid}.bcm-av.has .bcm-avph{visibility:hidden}
+.bcm-avx{position:absolute;top:5px;right:5px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;border:0;font-size:15px;line-height:1;z-index:2;display:none;cursor:pointer}
+.bcm-av.has .bcm-avx{display:block}
+.bcm-pmain{flex:1;min-width:0}
+.bcm .bcm-name{font-size:17px;font-weight:800}
+.bcm-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:40px;border:1px solid var(--lumiverse-border,#333a47);border-radius:9px;padding:5px 7px;background:var(--lumiverse-bg,#12151c);cursor:text}
+.bcm .bcm-chips input{flex:1;min-width:90px;width:auto;border:0;background:transparent;padding:4px 2px}
+.bcm-chiptag{display:inline-flex;align-items:center;gap:3px;background:color-mix(in srgb,var(--lumiverse-primary,#7c6cf0) 18%,transparent);border-radius:999px;padding:3px 6px 3px 10px;font-size:12.5px;font-weight:700}
+.bcm-chiptag button{border:0;background:transparent;color:inherit;opacity:.65;cursor:pointer;padding:0 3px;font-size:14px;line-height:1}
+.bcm-sech{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
+.bcm-sect{font-weight:800;font-size:14.5px}
+.bcm-secs{font-size:11.5px;color:var(--lumiverse-text-muted,#9aa3ae);margin:0 1px 8px}
+.bcm-prev{margin-top:12px;display:flex;gap:9px;align-items:flex-start;padding-top:12px;border-top:1px dashed var(--lumiverse-border,#333a47)}
+.bcm-prev .pa{width:36px;height:36px;border-radius:50%;flex:none;overflow:hidden;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:var(--lumiverse-primary,#7c6cf0)}
+.bcm-prev .pa img{width:100%;height:100%;object-fit:cover}
+.bcm-prev .pb{flex:1;min-width:0}
+.bcm-prev .pn{font-size:12px;font-weight:800;margin:0 0 4px 2px}
+.bcm-prev .pt{background:var(--lumiverse-bg,#12151c);border:1px solid var(--lumiverse-border,#333a47);border-radius:4px 16px 16px 16px;padding:10px 13px;font-size:13.5px;line-height:1.7;word-break:break-word}
+.bcm-prev em{opacity:.72}
+.bcm-prev .dq{color:var(--lumiverse-prose-dialogue,var(--lumiverse-primary,#9a8cff))}
+.bcm-adv{background:var(--lumiverse-surface,#1c2029);border:1px solid var(--lumiverse-border,#333a47);border-radius:12px;padding:12px;margin-bottom:12px}
+.bcm-adv summary{cursor:pointer;font-weight:800;font-size:13.5px;color:var(--lumiverse-text-muted,#9aa3ae)}
+.bcm-adv .bcm-sec{margin-bottom:8px}
+.bcm-btn2{display:flex;gap:8px}.bcm-btn2 .bcm-btn{flex:1;font-size:14px;width:auto}
 .bcm input:focus,.bcm textarea:focus{outline:none;border-color:var(--lumiverse-primary,#7c6cf0)}
 .bcm-field{margin-bottom:11px}
 .bcm-ai{border:1px solid var(--lumiverse-border,#333a47);background:transparent;color:var(--lumiverse-primary,#9a8cff);font:inherit;font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 10px;cursor:pointer}
@@ -41,16 +77,16 @@ const CSS = `
 @keyframes bcmspin{to{transform:rotate(360deg)}}
 `;
 
-const FIELDS: Array<{ k: string; label: string; ta: boolean; ai: boolean; ph?: string }> = [
-  { k: 'name', label: '이름 *', ta: false, ai: false, ph: '캐릭터 이름' },
-  { k: 'description', label: '설명 / 외형 / 배경', ta: true, ai: true },
-  { k: 'personality', label: '성격', ta: true, ai: true },
-  { k: 'scenario', label: '시나리오 / 세계관', ta: true, ai: true },
-  { k: 'first_mes', label: '첫 메시지', ta: true, ai: true },
-  { k: 'mes_example', label: '예시 대화', ta: true, ai: true },
-  { k: 'tags', label: '태그 (쉼표로 구분)', ta: false, ai: false, ph: '판타지, 모험' },
-  { k: 'alternate_greetings', label: '대체 첫 메시지 (줄바꿈 구분)', ta: true, ai: false },
-  { k: 'creator_notes', label: '제작자 노트', ta: true, ai: false },
+const FIELDS: Array<{ k: string; label: string; ta: boolean; ai: boolean; ph?: string; icon?: string; hint?: string; adv?: boolean }> = [
+  { k: 'name', label: '이름', ta: false, ai: false, ph: '캐릭터 이름' },
+  { k: 'tags', label: '태그', ta: false, ai: false, ph: '태그 입력 후 Enter' },
+  { k: 'description', label: '캐릭터 설명', icon: '📝', hint: '외형 · 배경 · 프로필 등 캐릭터의 기본 정보', ta: true, ai: true, ph: '나이, 외모, 직업, 과거사…' },
+  { k: 'personality', label: '성격 · 말투', icon: '💭', hint: '성격, 말버릇, 행동 습관', ta: true, ai: true, ph: '츤데레, 반말, 욕을 자주 함…' },
+  { k: 'scenario', label: '세계관 · 상황', icon: '🌍', hint: '배경 세계와 {{user}}와의 관계, 시작 상황', ta: true, ai: true, ph: '현대 서울, 수인 보호 관리소…' },
+  { k: 'first_mes', label: '첫 메시지', icon: '💬', hint: '대화가 시작될 때 캐릭터가 보내는 첫 메시지', ta: true, ai: true, ph: '*서술* "대사" 형식으로 적어도 돼요' },
+  { k: 'mes_example', label: '예시 대화', icon: '🗨️', hint: '말투를 보여주는 예시 ({{user}}: / {{char}}:)', ta: true, ai: true, ph: '{{user}}: 안녕\n{{char}}: "꺼져."' },
+  { k: 'alternate_greetings', label: '대체 첫 메시지', icon: '🔁', hint: '줄바꿈으로 여러 개 구분', ta: true, ai: false, adv: true },
+  { k: 'creator_notes', label: '제작자 노트', icon: '📌', hint: '이용자에게 보여줄 안내 · 주의사항', ta: true, ai: false, adv: true },
 ];
 
 export function setup(ctx: Ctx) {
@@ -65,6 +101,8 @@ export function setup(ctx: Ctx) {
   let reqSeq = 0;
   const pending: Record<string, (p: any) => void> = {};
   const inputs: Record<string, HTMLInputElement | HTMLTextAreaElement> = {};
+  const counters: Record<string, HTMLElement> = {};
+  const userEdited = new Set<string>();
 
   const el = (t: string, cls?: string, txt?: string) => { const e = doc.createElement(t); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e as HTMLElement; };
 
@@ -87,12 +125,16 @@ export function setup(ctx: Ctx) {
 
   // 이식 UI
   const impWrap = el('div', 'bcm-card');
-  impWrap.append(elLabel('플랫폼 설정 붙여넣기'));
-  const impHint = el('div', 'bcm-hint', '다른 플랫폼에서 복사한 캐릭터 설정을 붙여넣고 "분석"을 누르면 아래 칸을 자동으로 채워요. 이미지를 함께 첨부하면 외형도 참고합니다.');
-  const impTa = el('textarea') as HTMLTextAreaElement; impTa.placeholder = '이름, 설정, 말투, 첫 상황 등 설정 텍스트를 붙여넣으세요…'; impTa.style.minHeight = '120px';
-  const impBtn = el('button', 'bcm-btn pri', '분석해서 칸 채우기') as HTMLButtonElement;
-  impWrap.append(impHint, impTa, el('div', '', '') , impBtn);
-  (impWrap.lastChild!.previousSibling as HTMLElement).style.height = '8px';
+  impWrap.append(elLabel('캐릭터 프롬프트 붙여넣기'));
+  const impHint = el('div', 'bcm-hint', '붙여넣는 즉시 "이름:", "## 성격", "[외형]", "**첫 메시지**" 같은 머리말을 읽어서 아래 칸에 자동으로 나눠 담아요 (봇카드 JSON도 인식). 머리말 없는 줄글이면 🤖 AI 정리를 눌러 주세요.');
+  const impTa = el('textarea', 'bcm-big') as HTMLTextAreaElement; impTa.placeholder = '예)\n이름: 제르델\n## 외형\n…\n## 성격\n…\n## 첫 메시지\n…';
+  const impBtns = el('div', 'bcm-btn2');
+  const quickBtn = el('button', 'bcm-btn pri', '⚡ 바로 채우기') as HTMLButtonElement;
+  const impBtn = el('button', 'bcm-btn sec', '🤖 AI 정리') as HTMLButtonElement;
+  impBtns.append(quickBtn, impBtn);
+  const impChip = el('div', 'bcm-chip');
+  const gap = el('div'); gap.style.height = '8px';
+  impWrap.append(impHint, impTa, gap, impBtns, impChip);
 
   // 제작 UI
   const crWrap = el('div', 'bcm-card');
@@ -106,36 +148,71 @@ export function setup(ctx: Ctx) {
 
   top.append(impWrap, crWrap);
 
-  // 이미지 첨부 행
-  const imgRow = el('div', 'bcm-imgrow');
-  const thumb = el('img', 'bcm-thumb') as HTMLImageElement; thumb.alt = ''; thumb.style.display = 'none';
-  const imgBtn = el('button', 'bcm-btn sec', '🖼️ 이미지 첨부') as HTMLButtonElement;
-  const imgClear = el('button', 'bcm-copy', '제거') as HTMLButtonElement; imgClear.style.display = 'none';
-  imgRow.append(thumb, imgBtn, imgClear);
+  // ---- 플랫폼 제작 틀 ----
+  const fieldsCard = el('div');
 
-  // 필드 카드
-  const fieldsCard = el('div', 'bcm-card');
+  // 프로필 카드: 이미지 + 이름 + 태그
+  const prof = el('div', 'bcm-card bcm-prof');
+  const av = el('div', 'bcm-av'); av.setAttribute('role', 'button');
+  const avPh = el('div', 'bcm-avph'); avPh.innerHTML = '<div style="font-size:24px;line-height:1">＋</div><div>프로필<br>이미지</div>';
+  const thumb = el('img') as HTMLImageElement; thumb.alt = ''; thumb.style.display = 'none';
+  const imgClear = el('button', 'bcm-avx', '×') as HTMLButtonElement; imgClear.title = '이미지 제거';
+  av.append(avPh, thumb, imgClear);
+  const pmain = el('div', 'bcm-pmain');
+  const chipBox = el('div', 'bcm-chips');
+  const chipIn = el('input') as HTMLInputElement; chipIn.type = 'text'; chipIn.placeholder = '태그 입력 후 Enter';
+  const flashTarget: Record<string, HTMLElement> = { tags: chipBox };
+  const preview = el('div', 'bcm-prev');
+  const pvAv = el('div', 'pa'); const pvBody = el('div', 'pb');
+  const pvName = el('div', 'pn'); const pvText = el('div', 'pt');
+  pvBody.append(pvName, pvText); preview.append(pvAv, pvBody);
+  const adv = el('details', 'bcm-adv') as HTMLDetailsElement;
+  const advSum = el('summary', '', '고급 — 대체 첫 메시지 · 제작자 노트');
+  const advBody = el('div'); advBody.style.marginTop = '10px';
+  adv.append(advSum, advBody);
+  adv.addEventListener('toggle', () => requestAnimationFrame(refreshAll));
+
   for (const f of FIELDS) {
-    const block = el('div', 'bcm-field');
-    const lbl = el('div', 'bcm-lbl');
-    lbl.append(el('span', '', f.label));
-    const right = el('span', 'bcm-row');
-    const copy = el('button', 'bcm-copy', '복사') as HTMLButtonElement;
-    copy.addEventListener('click', () => copyText(String(card[f.k] || ''), copy));
-    if (f.ai) {
-      const ai = el('button', 'bcm-ai', '✨ AI') as HTMLButtonElement;
-      ai.addEventListener('click', () => genField(f.k, ai));
-      right.append(ai, copy);
-    } else right.append(copy);
-    lbl.append(right);
     const inp = (f.ta ? el('textarea') : el('input')) as HTMLInputElement | HTMLTextAreaElement;
     if (!f.ta) (inp as HTMLInputElement).type = 'text';
-    if (f.ph) inp.placeholder = f.ph;
-    inp.addEventListener('input', () => { card[f.k] = (inp as any).value; });
+    if (f.ph) inp.placeholder = f.ph.replace(/\\n/g, '\n');
+    inp.addEventListener('input', () => { card[f.k] = (inp as any).value; userEdited.add(f.k); refresh(f.k); });
     inputs[f.k] = inp;
-    block.append(lbl, inp);
-    fieldsCard.append(block);
+    const cnt = el('span', 'bcm-cnt', ''); counters[f.k] = cnt;
+
+    if (f.k === 'name') {
+      inp.classList.add('bcm-name');
+      const l = el('div', 'bcm-lbl'); const t = el('span', '', '이름 *'); t.append(cnt); l.append(t);
+      pmain.append(l, inp);
+      continue;
+    }
+    if (f.k === 'tags') {
+      (inp as HTMLInputElement).type = 'hidden';
+      const l = el('div', 'bcm-lbl'); l.style.marginTop = '10px'; l.append(el('span', '', '태그'));
+      chipBox.append(chipIn);
+      pmain.append(l, chipBox, inp);
+      continue;
+    }
+
+    const sec = el('div', 'bcm-card bcm-sec');
+    const head = el('div', 'bcm-sech');
+    const title = el('span', 'bcm-sect', (f.icon ? f.icon + ' ' : '') + f.label); title.append(cnt);
+    const right = el('span', 'bcm-row');
+    const copy = el('button', 'bcm-copy', '복사') as HTMLButtonElement;
+    copy.addEventListener('click', () => copyText(String((inputs[f.k] as any).value || ''), copy));
+    if (f.ai) { const ai = el('button', 'bcm-ai', '✨ AI') as HTMLButtonElement; ai.addEventListener('click', () => genField(f.k, ai)); right.append(ai); }
+    right.append(copy);
+    head.append(title, right);
+    sec.append(head);
+    if (f.hint) sec.append(el('div', 'bcm-secs', f.hint));
+    if (f.k === 'first_mes' || f.k === 'description') inp.classList.add('bcm-big');
+    sec.append(inp);
+    if (f.k === 'first_mes') sec.append(preview);
+    (f.adv ? advBody : fieldsCard).append(sec);
   }
+  prof.append(av, pmain);
+  fieldsCard.prepend(prof);
+  fieldsCard.append(adv);
 
   // 저장 바
   const saveBar = el('div', 'bcm-savebar');
@@ -144,12 +221,102 @@ export function setup(ctx: Ctx) {
   const status = el('div', 'bcm-status');
   saveBar.append(saveBtn, jsonBtn, status);
 
-  root.append(seg, top, imgRow, fieldsCard, saveBar);
+  root.append(seg, top, fieldsCard, saveBar);
 
   function elLabel(t: string) { const d = el('div', 'bcm-lbl'); d.append(el('span', '', t)); return d; }
 
   // ---- 상태/유틸 ----
-  function syncInputs() { for (const f of FIELDS) { const v = card[f.k]; (inputs[f.k] as any).value = Array.isArray(v) ? v.join(f.k === 'alternate_greetings' ? '\n' : ', ') : (v || ''); } }
+  // ---- 자동 높이 조절 ----
+  function scrollParent(n: HTMLElement | null): HTMLElement | null {
+    for (let p = n && n.parentElement; p; p = p.parentElement) {
+      const oy = getComputedStyle(p).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+    }
+    return null;
+  }
+  function autosize(ta: HTMLElement) {
+    if (!ta || ta.tagName !== 'TEXTAREA') return;
+    if (!ta.offsetParent) return; // 숨겨진 상태면 다음에(보일 때) 다시 계산
+    const sp = scrollParent(ta); const keep = sp ? sp.scrollTop : 0;
+    ta.style.height = 'auto';
+    ta.style.height = (ta.scrollHeight + 2) + 'px';
+    if (sp) sp.scrollTop = keep;
+  }
+  function refresh(k: string) {
+    const inp = inputs[k]; if (!inp) return;
+    autosize(inp);
+    const n = [...String((inp as any).value || '')].length;
+    if (counters[k]) counters[k].textContent = n ? n.toLocaleString() + '자' : '';
+    if (k === 'tags') renderChips();
+    if (k === 'first_mes' || k === 'name') renderPreview();
+  }
+  function tagList(): string[] { return String((inputs.tags as any).value || '').split(/[,，、]+/).map((x) => x.trim()).filter(Boolean); }
+  function setTags(list: string[]) { (inputs.tags as any).value = list.join(', '); card.tags = (inputs.tags as any).value; userEdited.add('tags'); renderChips(); }
+  function renderChips() {
+    chipBox.querySelectorAll('.bcm-chiptag').forEach((n) => n.remove());
+    for (const t of tagList()) {
+      const c = el('span', 'bcm-chiptag', '#' + t);
+      const x = el('button', '', '×') as HTMLButtonElement; x.title = '삭제';
+      x.addEventListener('click', (e) => { e.stopPropagation(); setTags(tagList().filter((y) => y !== t)); });
+      c.append(x); chipBox.insertBefore(c, chipIn);
+    }
+  }
+  function esc(t: string) { return t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' } as any)[c]); }
+  function renderPreview() {
+    const name = String((inputs.name as any).value || '').trim() || '캐릭터';
+    pvName.textContent = name;
+    pvAv.innerHTML = image ? '<img src="data:' + image.mime + ';base64,' + image.b64 + '" alt="">' : esc(name.slice(0, 1));
+    let t = String((inputs.first_mes as any).value || '');
+    if (!t.trim()) { preview.style.display = 'none'; return; }
+    preview.style.display = '';
+    t = esc(t.replace(/\{\{char\}\}/gi, name).replace(/\{\{user\}\}/gi, '나'));
+    t = t.replace(/\*([^*\n]+)\*/g, '<em>$1</em>').replace(/(["“][^"”\n]*["”])/g, '<span class="dq">$1</span>').replace(/\n/g, '<br>');
+    pvText.innerHTML = t;
+  }
+  function refreshAll() { for (const f of FIELDS) refresh(f.k); autosize(impTa); }
+
+  function valueOf(k: string, v: any) { return Array.isArray(v) ? v.join(k === 'alternate_greetings' ? '\n' : ', ') : (v || ''); }
+  function syncInputs() { for (const f of FIELDS) (inputs[f.k] as any).value = valueOf(f.k, card[f.k]); refreshAll(); }
+
+  // 채워지는 칸이 순서대로 반짝 — "자자잔!"
+  const LABEL: Record<string, string> = { name: '이름', description: '설명', personality: '성격', scenario: '시나리오', first_mes: '첫 메시지', mes_example: '예시 대화', tags: '태그', alternate_greetings: '대체 첫 메시지', creator_notes: '제작자 노트' };
+  let fillTimers: any[] = [];
+  function fillCard(src: any, opts: { skipEdited: boolean }): string[] {
+    fillTimers.forEach(clearTimeout); fillTimers = [];
+    const keys = FIELDS.map((f) => f.k).filter((k) => src[k] != null && String(valueOf(k, src[k])).trim() && !(opts.skipEdited && userEdited.has(k)));
+    keys.forEach((k, i) => {
+      card[k] = src[k];
+      fillTimers.push(setTimeout(() => {
+        const inp = inputs[k];
+        (inp as any).value = valueOf(k, src[k]);
+        refresh(k);
+        const ft = flashTarget[k] || inp;
+        ft.classList.remove('bcm-flash'); void (ft as any).offsetWidth; ft.classList.add('bcm-flash');
+        userEdited.delete(k);
+      }, i * 110));
+    });
+    return keys;
+  }
+  function showChip(msg: string, warn = false) { impChip.className = 'bcm-chip' + (warn ? ' warn' : ''); impChip.textContent = msg; impChip.style.display = msg ? 'block' : 'none'; }
+
+  function runQuick(manual: boolean) {
+    const text = impTa.value;
+    if (!text.trim()) { showChip(''); if (manual) setStatus('붙여넣을 프롬프트를 먼저 넣어 주세요.', 'err'); return; }
+    const r = quickParse(text);
+    if (!Object.keys(r.card).length) {
+      showChip('🤔 머리말(이름:, ## 성격 등)을 못 찾았어요. 줄글이면 🤖 AI 정리를 눌러 주세요.', true);
+      return;
+    }
+    const filled = fillCard(r.card, { skipEdited: !manual });
+    const kind = r.source === 'json' ? '봇카드 JSON을' : r.source === 'xml' ? 'XML 태그를' : '머리말을';
+    if (filled.length) {
+      showChip('✨ ' + kind + ' 읽어서 ' + filled.length + '칸 채웠어요: ' + filled.map((k) => LABEL[k] || k).join(' · ') + (r.card.name ? '' : '\n(이름은 직접 적어 주세요)'));
+      setStatus('');
+      if (manual) setTimeout(() => { try { fieldsCard.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch {} }, 150);
+    } else {
+      showChip('직접 고친 칸은 그대로 뒀어요. 덮어쓰려면 ⚡ 바로 채우기를 누르세요.', true);
+    }
+  }
   function setStatus(msg: string, kind?: 'err' | 'ok') { status.className = 'bcm-status' + (kind ? ' ' + kind : ''); status.textContent = msg; }
   function busy(b: boolean, who?: HTMLButtonElement, label?: string) {
     if (who) { who.disabled = b; if (b && label) who.innerHTML = '<span class="bcm-sp"></span>' + label; else if (!b && label) who.textContent = label; }
@@ -188,10 +355,10 @@ export function setup(ctx: Ctx) {
   async function doImport() {
     const text = impTa.value.trim();
     if (!text && !image) { setStatus('붙여넣을 설정 텍스트나 이미지를 먼저 넣어 주세요.', 'err'); return; }
-    busy(true, impBtn, '분석 중…'); setStatus('AI가 설정을 분류하고 있어요…');
+    busy(true, impBtn, '정리 중…'); setStatus('AI가 설정을 분류하고 있어요…');
     const r = await send('parse', { text, image });
-    busy(false, impBtn, '분석해서 칸 채우기');
-    if (r.type === 'parsed') { Object.assign(card, r.card); syncInputs(); setStatus('칸을 채웠어요. 검토 후 저장하세요.', 'ok'); }
+    busy(false, impBtn, '🤖 AI 정리');
+    if (r.type === 'parsed') { const ks = fillCard(r.card, { skipEdited: false }); showChip('🤖 AI가 ' + ks.length + '칸 정리했어요: ' + ks.map((k) => LABEL[k] || k).join(' · ')); setStatus('칸을 채웠어요. 검토 후 저장하세요.', 'ok'); }
     else setStatus(r.message || '분석 실패', 'err');
   }
   async function doDraft() {
@@ -200,14 +367,14 @@ export function setup(ctx: Ctx) {
     busy(true, crBtn, '생성 중…'); setStatus('AI가 카드 초안을 만들고 있어요…');
     const r = await send('draft', { concept, image });
     busy(false, crBtn, '✨ 전체 초안 AI 생성');
-    if (r.type === 'parsed') { Object.assign(card, r.card); syncInputs(); setStatus('초안을 만들었어요. 다듬어 보세요.', 'ok'); }
+    if (r.type === 'parsed') { fillCard(r.card, { skipEdited: false }); setStatus('초안을 만들었어요. 다듬어 보세요.', 'ok'); }
     else setStatus(r.message || '생성 실패', 'err');
   }
   async function genField(field: string, btn: HTMLButtonElement) {
     busy(true, btn, ''); btn.innerHTML = '<span class="bcm-sp"></span>'; setStatus('「' + field + '」 생성 중…');
     const r = await send('field', { field, card: cardForSend(), image });
     busy(false, btn); btn.textContent = '✨ AI';
-    if (r.type === 'field') { card[r.field] = r.value; (inputs[r.field] as any).value = r.value; setStatus('항목을 생성했어요.', 'ok'); }
+    if (r.type === 'field') { fillCard({ [r.field]: r.value }, { skipEdited: false }); setStatus('항목을 생성했어요.', 'ok'); }
     else setStatus(r.message || '생성 실패', 'err');
   }
   async function doCreate() {
@@ -228,11 +395,11 @@ export function setup(ctx: Ctx) {
       const b64 = bytesToB64(f.bytes);
       image = { b64, mime: f.mimeType || 'image/png', filename: f.name || 'avatar.png' };
       thumb.src = 'data:' + image.mime + ';base64,' + b64; thumb.style.display = 'block';
-      imgClear.style.display = ''; imgBtn.textContent = '🖼️ 이미지 교체';
-      setStatus('이미지를 첨부했어요 (아바타 + 외형 참고).', 'ok');
+      av.classList.add('has'); renderPreview();
+      setStatus('프로필 이미지를 넣었어요 (아바타 + AI 외형 참고).', 'ok');
     } catch (e: any) { setStatus('이미지 첨부 실패: ' + (e && e.message ? e.message : e), 'err'); }
   }
-  function clearImage() { image = null; thumb.style.display = 'none'; imgClear.style.display = 'none'; imgBtn.textContent = '🖼️ 이미지 첨부'; }
+  function clearImage() { image = null; thumb.removeAttribute('src'); thumb.style.display = 'none'; av.classList.remove('has'); renderPreview(); }
 
   function setMode(m: 'import' | 'create') {
     mode = m;
@@ -240,15 +407,38 @@ export function setup(ctx: Ctx) {
     segCreate.className = m === 'create' ? 'on' : '';
     impWrap.style.display = m === 'import' ? '' : 'none';
     crWrap.style.display = m === 'create' ? '' : 'none';
+    requestAnimationFrame(refreshAll);
   }
 
   // ---- 이벤트 ----
   segImport.addEventListener('click', () => setMode('import'));
   segCreate.addEventListener('click', () => setMode('create'));
   impBtn.addEventListener('click', doImport);
+  quickBtn.addEventListener('click', () => runQuick(true));
+  // 붙여넣으면 즉시, 타이핑하면 잠깐 멈췄을 때 자동 분배
+  let qt: any = null;
+  impTa.addEventListener('paste', () => { setTimeout(() => { autosize(impTa); runQuick(false); }, 0); });
+  impTa.addEventListener('input', () => { autosize(impTa); clearTimeout(qt); qt = setTimeout(() => runQuick(false), 900); });
+  // 드로어가 열리거나 폭이 바뀌면 높이 재계산
+  let ro: any = null;
+  try { ro = new ResizeObserver(() => requestAnimationFrame(refreshAll)); ro.observe(root); } catch {}
   crBtn.addEventListener('click', doDraft);
-  imgBtn.addEventListener('click', pickImage);
-  imgClear.addEventListener('click', clearImage);
+  av.addEventListener('click', (e) => { if (e.target === imgClear) return; pickImage(); });
+  imgClear.addEventListener('click', (e) => { e.stopPropagation(); clearImage(); setStatus('이미지를 뺐어요.'); });
+  // 태그 칩 입력
+  const addTagsFrom = (raw: string) => {
+    const cur = tagList(); let added = false;
+    for (const t of raw.split(/[,，、#\n]+/).map((x) => x.trim()).filter(Boolean)) if (!cur.includes(t)) { cur.push(t); added = true; }
+    if (added) setTags(cur);
+  };
+  chipIn.addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
+    if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTagsFrom(chipIn.value); chipIn.value = ''; }
+    else if (e.key === 'Backspace' && !chipIn.value) { const cur = tagList(); cur.pop(); setTags(cur); }
+  });
+  chipIn.addEventListener('blur', () => { if (chipIn.value.trim()) { addTagsFrom(chipIn.value); chipIn.value = ''; } });
+  chipIn.addEventListener('paste', () => setTimeout(() => { if (/[,，、#\n]/.test(chipIn.value)) { addTagsFrom(chipIn.value); chipIn.value = ''; } }, 0));
+  chipBox.addEventListener('click', (e) => { if (e.target === chipBox) chipIn.focus(); });
   saveBtn.addEventListener('click', doCreate);
   jsonBtn.addEventListener('click', () => copyText(JSON.stringify(cardForSend(), null, 2), jsonBtn));
 
@@ -284,6 +474,8 @@ export function setup(ctx: Ctx) {
 
   return () => {
     try { offMsg && offMsg(); } catch {}
+    try { ro && ro.disconnect(); } catch {}
+    fillTimers.forEach(clearTimeout); clearTimeout(qt);
     for (const h of handles.reverse()) { try { h.destroy && h.destroy(); } catch {} }
     try { if (!tab) root.remove(); } catch {}
     try { style.remove(); } catch {}
