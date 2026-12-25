@@ -10,6 +10,9 @@
 const STYLE_ATTR = 'data-enkiform-chatfix';
 const DLG_ATTR = 'data-enki-dlg';
 const KEY = 'enkiform.chatfix';
+const Q_ATTR = 'data-enki-q';
+// 격리 상자 안에서는 루미버스가 따옴표 대사에 색을 안 입히므로 직접 감싼다
+const QUOTE_RE = /"[^"\n]{1,600}"|“[^”\n]{1,600}”|「[^」\n]{1,600}」|『[^』\n]{1,600}』/g;
 
 // 상태창·카드 같은 UI(not-prose, 표, 목록, flex/grid 상자) 안쪽은 건드리지 않음
 const UI = '.not-prose, .not-island-prose, table, ul, ol, li, button, details, summary, [style*="display:flex"], [style*="display: flex"], [style*="grid"]';
@@ -19,6 +22,7 @@ const CSS = `
   em:not(:is(${UI}) em) { font-style: normal !important; color: var(--lumiverse-prose-italic, inherit); }
   [${DLG_ATTR}] { display: block !important; margin: 0.45em 0 !important; }
   p > [${DLG_ATTR}]:first-child { margin-top: 0 !important; }
+  [${Q_ATTR}] { color: var(--enki-dialogue-color, var(--lumiverse-prose-dialogue, inherit)) !important; }
 `;
 
 const COLOR_CSS = `
@@ -52,6 +56,46 @@ export function startChatFix(doc: Document): { refresh: () => void; stop: () => 
     return false;
   };
 
+  const unwrapQuotes = (sr: ShadowRoot) => {
+    sr.querySelectorAll(`[${Q_ATTR}]`).forEach((n) => {
+      const t = doc.createTextNode(n.textContent || '');
+      n.replaceWith(t);
+      t.parentNode?.normalize();
+    });
+  };
+
+  const wrapQuotes = (sr: ShadowRoot) => {
+    const walker = doc.createTreeWalker(sr, NodeFilter.SHOW_TEXT);
+    const targets: Text[] = [];
+    let n: Node | null;
+    while ((n = walker.nextNode())) {
+      const t = n as Text;
+      const par = t.parentElement;
+      if (!par || !t.data || !/["“「『]/.test(t.data)) continue;
+      if (par.closest(`style, script, textarea, code, pre, [${Q_ATTR}], span[style*="color"], font[color]`)) continue;
+      if (par.closest(UI)) continue;
+      targets.push(t);
+    }
+    for (const t of targets) {
+      const text = t.data;
+      QUOTE_RE.lastIndex = 0;
+      if (!QUOTE_RE.test(text)) continue;
+      QUOTE_RE.lastIndex = 0;
+      const frag = doc.createDocumentFragment();
+      let last = 0; let m: RegExpExecArray | null;
+      while ((m = QUOTE_RE.exec(text))) {
+        if (m.index > last) frag.appendChild(doc.createTextNode(text.slice(last, m.index)));
+        const sp = doc.createElement('span');
+        sp.setAttribute(Q_ATTR, '');
+        sp.textContent = m[0];
+        frag.appendChild(sp);
+        last = m.index + m[0].length;
+      }
+      if (last < text.length) frag.appendChild(doc.createTextNode(text.slice(last)));
+      t.replaceWith(frag);
+    }
+  };
+
   const patchRoot = (sr: ShadowRoot) => {
     if (stopped) return;
     const on = isChatFixOn() && isProseIsland(sr);
@@ -59,6 +103,7 @@ export function startChatFix(doc: Document): { refresh: () => void; stop: () => 
     if (!on) {
       if (st) st.remove();
       sr.querySelectorAll(`[${DLG_ATTR}]`).forEach((n) => n.removeAttribute(DLG_ATTR));
+      unwrapQuotes(sr);
       return;
     }
     // 테마가 대사 색(--enki-dialogue-color)을 정해 두면 모델이 넣은 색 대신 그 색으로 맞춤
@@ -77,6 +122,7 @@ export function startChatFix(doc: Document): { refresh: () => void; stop: () => 
       if (txt.length < 2 || !QUOTE_START.test(txt)) return;
       el.setAttribute(DLG_ATTR, '');
     });
+    wrapQuotes(sr);
   };
 
   const watchRoot = (sr: ShadowRoot) => {
@@ -126,6 +172,7 @@ export function startChatFix(doc: Document): { refresh: () => void; stop: () => 
         const sr = (h as HTMLElement).shadowRoot; if (!sr) return;
         sr.querySelector(`style[${STYLE_ATTR}]`)?.remove();
         sr.querySelectorAll(`[${DLG_ATTR}]`).forEach((n) => n.removeAttribute(DLG_ATTR));
+        unwrapQuotes(sr);
       });
     },
   };

@@ -264,6 +264,8 @@ function trimBlock(s) {
 var STYLE_ATTR = "data-enkiform-chatfix";
 var DLG_ATTR = "data-enki-dlg";
 var KEY = "enkiform.chatfix";
+var Q_ATTR = "data-enki-q";
+var QUOTE_RE = /"[^"\n]{1,600}"|“[^”\n]{1,600}”|「[^」\n]{1,600}」|『[^』\n]{1,600}』/g;
 var UI = '.not-prose, .not-island-prose, table, ul, ol, li, button, details, summary, [style*="display:flex"], [style*="display: flex"], [style*="grid"]';
 var CSS = `
   p:not(:is(${UI}) p) { margin: 0 0 1.1em !important; line-height: inherit; }
@@ -271,6 +273,7 @@ var CSS = `
   em:not(:is(${UI}) em) { font-style: normal !important; color: var(--lumiverse-prose-italic, inherit); }
   [${DLG_ATTR}] { display: block !important; margin: 0.45em 0 !important; }
   p > [${DLG_ATTR}]:first-child { margin-top: 0 !important; }
+  [${Q_ATTR}] { color: var(--enki-dialogue-color, var(--lumiverse-prose-dialogue, inherit)) !important; }
 `;
 var COLOR_CSS = `
   span[style*="color"]:not(:is(${UI}) span), font[color]:not(:is(${UI}) font) { color: var(--enki-dialogue-color) !important; }
@@ -305,6 +308,51 @@ function startChatFix(doc) {
     }
     return false;
   };
+  const unwrapQuotes = (sr) => {
+    sr.querySelectorAll(`[${Q_ATTR}]`).forEach((n) => {
+      const t = doc.createTextNode(n.textContent || "");
+      n.replaceWith(t);
+      t.parentNode?.normalize();
+    });
+  };
+  const wrapQuotes = (sr) => {
+    const walker = doc.createTreeWalker(sr, NodeFilter.SHOW_TEXT);
+    const targets = [];
+    let n;
+    while (n = walker.nextNode()) {
+      const t = n;
+      const par = t.parentElement;
+      if (!par || !t.data || !/["“「『]/.test(t.data))
+        continue;
+      if (par.closest(`style, script, textarea, code, pre, [${Q_ATTR}], span[style*="color"], font[color]`))
+        continue;
+      if (par.closest(UI))
+        continue;
+      targets.push(t);
+    }
+    for (const t of targets) {
+      const text = t.data;
+      QUOTE_RE.lastIndex = 0;
+      if (!QUOTE_RE.test(text))
+        continue;
+      QUOTE_RE.lastIndex = 0;
+      const frag = doc.createDocumentFragment();
+      let last = 0;
+      let m;
+      while (m = QUOTE_RE.exec(text)) {
+        if (m.index > last)
+          frag.appendChild(doc.createTextNode(text.slice(last, m.index)));
+        const sp = doc.createElement("span");
+        sp.setAttribute(Q_ATTR, "");
+        sp.textContent = m[0];
+        frag.appendChild(sp);
+        last = m.index + m[0].length;
+      }
+      if (last < text.length)
+        frag.appendChild(doc.createTextNode(text.slice(last)));
+      t.replaceWith(frag);
+    }
+  };
   const patchRoot = (sr) => {
     if (stopped)
       return;
@@ -314,6 +362,7 @@ function startChatFix(doc) {
       if (st)
         st.remove();
       sr.querySelectorAll(`[${DLG_ATTR}]`).forEach((n) => n.removeAttribute(DLG_ATTR));
+      unwrapQuotes(sr);
       return;
     }
     const host = sr.host;
@@ -339,6 +388,7 @@ function startChatFix(doc) {
         return;
       el.setAttribute(DLG_ATTR, "");
     });
+    wrapQuotes(sr);
   };
   const watchRoot = (sr) => {
     if (watched.has(sr))
@@ -398,6 +448,7 @@ function startChatFix(doc) {
           return;
         sr.querySelector(`style[${STYLE_ATTR}]`)?.remove();
         sr.querySelectorAll(`[${DLG_ATTR}]`).forEach((n) => n.removeAttribute(DLG_ATTR));
+        unwrapQuotes(sr);
       });
     }
   };
