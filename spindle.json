@@ -3,8 +3,8 @@
   "name": "봇카드 제작 도우미",
   "identifier": "lv_botcard_maker",
   "author": "show1485-hub",
-  "github": "https://github.com/show1485-hub/Lunibotmaker",
-  "homepage": "https://github.com/show1485-hub/Lunibotmaker",
+  "github": "https://github.com/show1485-hub/Lumibotmaker",
+  "homepage": "https://github.com/show1485-hub/Lumibotmaker",
   "description": "캐릭터 프롬프트를 붙여넣으면 머리말을 읽어 봇카드 칸에 즉시 자동 분배(봇카드 JSON 인식, 줄글은 AI 정리). 플랫폼 제작 화면 스타일 편집(프로필 이미지·태그 칩·첫 메시지 말풍선 미리보기·자동 높이 입력칸), 연결된 AI로 초안 생성 후 루미버스 캐릭터로 바로 저장.",
   "permissions": [
     "characters",
