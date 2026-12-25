@@ -92,7 +92,7 @@ function tryJson(text: string): Card | null {
     for (const c of cands) {
       const v = d[c];
       if (v == null || v === '') continue;
-      out[k] = Array.isArray(v) ? v.map(String).join(k === 'tags' ? ', ' : '\n') : String(v);
+      out[k] = Array.isArray(v) ? v.map(String).join(k === 'tags' ? ', ' : '\n\n---\n\n') : String(v);
       return;
     }
   };
@@ -185,7 +185,7 @@ export function quickParse(text: string): ParseResult {
   }
 
   // 예시 대화 / 대체 인사말 정리
-  if (card.alternate_greetings) card.alternate_greetings = card.alternate_greetings.split(/\n\s*\n|\n(?=\s*(?:\d+[.)]|[-*•])\s)/).map((s) => s.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '').trim()).filter(Boolean).join('\n');
+  if (card.alternate_greetings) card.alternate_greetings = card.alternate_greetings.split(/\n\s*\n|\n(?=\s*(?:\d+[.)]|[-*•])\s)/).map((s) => s.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '').trim()).filter(Boolean).join('\n\n---\n\n');
   if (card.tags) card.tags = splitTags(card.tags).join(', ');
 
   return { card, sections, source: sections ? 'headers' : 'none' };

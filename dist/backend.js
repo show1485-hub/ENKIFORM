@@ -183,6 +183,78 @@ function start(_api) {
           reply({ type: "created", id: c.id, name: c.name });
           break;
         }
+        case "list": {
+          const all = [];
+          for (let off = 0;off < 2000; off += 200) {
+            const r = await spindle.characters.list({ limit: 200, offset: off, userId: uid });
+            const rows = r && r.data || [];
+            all.push(...rows);
+            if (rows.length < 200 || all.length >= (r && r.total || 0))
+              break;
+          }
+          const items = all.map((c) => ({
+            id: c.id,
+            name: c.name,
+            image_id: c.image_id || null,
+            tags: Array.isArray(c.tags) ? c.tags.slice(0, 6) : [],
+            blurb: String(c.creator_notes || c.description || "").replace(/\s+/g, " ").slice(0, 90),
+            updated_at: c.updated_at || 0,
+            created_at: c.created_at || 0
+          }));
+          reply({ type: "list", items });
+          break;
+        }
+        case "get": {
+          const id = String(payload.id || "");
+          const c = await spindle.characters.get(id, uid);
+          if (!c) {
+            reply({ type: "error", message: "캐릭터를 찾지 못했어요. 지워졌을 수 있어요." });
+            break;
+          }
+          let chats = [];
+          let chatTotal = 0;
+          try {
+            const r = await spindle.chats.list({ characterId: id, limit: 50, userId: uid });
+            chatTotal = r && r.total || 0;
+            chats = (r && r.data || []).map((x) => ({ id: x.id, name: x.name, updated_at: x.updated_at || x.created_at || 0 })).sort((a, b) => b.updated_at - a.updated_at).slice(0, 6);
+          } catch {}
+          let gallery = [];
+          try {
+            if (typeof spindle.characters.getGallery === "function") {
+              gallery = (await spindle.characters.getGallery(id, uid) || []).map((g) => ({ image_id: g.image_id, caption: g.caption || "" }));
+            }
+          } catch {}
+          reply({ type: "character", character: c, chats, chatTotal, gallery });
+          break;
+        }
+        case "update": {
+          const id = String(payload.id || "");
+          const card = normalizeCard(payload.card);
+          if (!card.name || !card.name.trim()) {
+            reply({ type: "error", message: "이름은 필수예요." });
+            break;
+          }
+          const input = { name: card.name.trim() };
+          for (const k of ["description", "personality", "scenario", "first_mes", "mes_example", "creator_notes"])
+            input[k] = card[k] || "";
+          input.tags = card.tags || [];
+          input.alternate_greetings = card.alternate_greetings || [];
+          const c = await spindle.characters.update(id, input, uid);
+          if (payload.image && payload.image.b64) {
+            try {
+              await spindle.characters.setAvatar(id, { data: b64ToBytes(payload.image.b64), filename: payload.image.filename || "avatar.png", mime_type: payload.image.mime || "image/png" }, uid);
+            } catch (e) {
+              spindle.log && spindle.log.warn && spindle.log.warn("아바타 교체 실패: " + (e && e.message));
+            }
+          }
+          reply({ type: "updated", id: c.id, name: c.name });
+          break;
+        }
+        case "delete": {
+          const ok = await spindle.characters.delete(String(payload.id || ""), uid);
+          reply(ok ? { type: "deleted" } : { type: "error", message: "삭제하지 못했어요." });
+          break;
+        }
         default:
           break;
       }

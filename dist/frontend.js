@@ -92,6 +92,9 @@ function tryJson(text) {
       if (v == null || v === "")
         continue;
       out[k] = Array.isArray(v) ? v.map(String).join(k === "tags" ? ", " : `
+
+---
+
 `) : String(v);
       return;
     }
@@ -220,6 +223,9 @@ function quickParse(text) {
   }
   if (card.alternate_greetings)
     card.alternate_greetings = card.alternate_greetings.split(/\n\s*\n|\n(?=\s*(?:\d+[.)]|[-*•])\s)/).map((s) => s.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, "").trim()).filter(Boolean).join(`
+
+---
+
 `);
   if (card.tags)
     card.tags = splitTags(card.tags).join(", ");
@@ -262,7 +268,7 @@ var CSS = `
 .bcm-card{background:var(--lumiverse-surface,#1c2029);border:1px solid var(--lumiverse-border,#333a47);border-radius:12px;padding:12px;margin-bottom:12px}
 .bcm-top{margin-bottom:14px}
 .bcm-lbl{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--lumiverse-text-muted,#9aa3ae);margin:0 2px 5px}
-.bcm input[type=text],.bcm textarea{width:100%;background:var(--lumiverse-bg,#12151c);color:var(--lumiverse-text,#e7e9ee);border:1px solid var(--lumiverse-border,#333a47);border-radius:9px;padding:9px 11px;font:inherit;font-size:14px;transition:border-color .2s,box-shadow .2s,background-color .2s}
+.bcm input[type=text],.bcm input[type=search],.bcm textarea{width:100%;background:var(--lumiverse-bg,#12151c);color:var(--lumiverse-text,#e7e9ee);border:1px solid var(--lumiverse-border,#333a47);border-radius:9px;padding:9px 11px;font:inherit;font-size:14px;transition:border-color .2s,box-shadow .2s,background-color .2s}
 .bcm textarea{min-height:64px;line-height:1.6;resize:none;overflow:hidden;display:block}
 .bcm textarea.bcm-big{min-height:130px}
 .bcm-cnt{font-weight:600;font-size:11px;opacity:.7;margin-left:6px}
@@ -276,7 +282,7 @@ var CSS = `
 .bcm-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .bcm-av.has{border-style:solid}.bcm-av.has .bcm-avph{visibility:hidden}
 .bcm-avx{position:absolute;top:5px;right:5px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;border:0;font-size:15px;line-height:1;z-index:2;display:none;cursor:pointer}
-.bcm-av.has .bcm-avx{display:block}
+.bcm-av.new .bcm-avx{display:block}
 .bcm-pmain{flex:1;min-width:0}
 .bcm .bcm-name{font-size:17px;font-weight:800}
 .bcm-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:40px;border:1px solid var(--lumiverse-border,#333a47);border-radius:9px;padding:5px 7px;background:var(--lumiverse-bg,#12151c);cursor:text}
@@ -297,6 +303,55 @@ var CSS = `
 .bcm-adv{background:var(--lumiverse-surface,#1c2029);border:1px solid var(--lumiverse-border,#333a47);border-radius:12px;padding:12px;margin-bottom:12px}
 .bcm-adv summary{cursor:pointer;font-weight:800;font-size:13.5px;color:var(--lumiverse-text-muted,#9aa3ae)}
 .bcm-adv .bcm-sec{margin-bottom:8px}
+.bcm-lhead{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.bcm .bcm-lhead input{flex:1;min-width:0}
+.bcm-sel{background:var(--lumiverse-bg,#12151c);color:var(--lumiverse-text,#e7e9ee);border:1px solid var(--lumiverse-border,#333a47);border-radius:9px;padding:8px 6px;font:inherit;font-size:13px}
+.bcm-reload{font-size:15px;padding:6px 10px}
+.bcm-hint.err{color:#ef6b7d}
+.bcm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bcm-cc{display:flex;flex-direction:column;text-align:left;padding:0;border:1px solid var(--lumiverse-border,#333a47);background:var(--lumiverse-surface,#1c2029);border-radius:14px;overflow:hidden;cursor:pointer;color:inherit;font:inherit;transition:transform .12s,border-color .2s}
+.bcm-cc:active{transform:scale(.98)}.bcm-cc:hover{border-color:var(--lumiverse-primary,#7c6cf0)}
+.bcm-ccimg{position:relative;aspect-ratio:3/4;width:100%;background:color-mix(in srgb,var(--lumiverse-primary,#7c6cf0) 18%,var(--lumiverse-bg,#12151c));overflow:hidden}
+.bcm-ccimg img,.bcm-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bcm-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;color:color-mix(in srgb,var(--lumiverse-text,#fff) 55%,transparent)}
+.bcm-ccname{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 8px;background:linear-gradient(to top,rgba(0,0,0,.78),transparent);color:#fff;font-weight:800;font-size:14.5px;text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bcm-ccmeta{padding:8px 10px 10px;display:flex;flex-direction:column;gap:5px;min-height:62px}
+.bcm-cctags{display:flex;gap:4px;flex-wrap:wrap}
+.bcm-cctags span{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--lumiverse-primary,#7c6cf0) 18%,transparent)}
+.bcm-ccblurb{font-size:11.5px;line-height:1.45;color:var(--lumiverse-text-muted,#9aa3ae);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bcm-new{border-style:dashed;align-items:center;justify-content:center;min-height:220px;color:var(--lumiverse-text-muted,#9aa3ae);background:transparent}
+.bcm-newin{display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800}
+.bcm-pbar{margin-bottom:10px}
+.bcm-hero{position:relative;width:100%;aspect-ratio:1/1;max-height:62vh;border-radius:18px;overflow:hidden;background:color-mix(in srgb,var(--lumiverse-primary,#7c6cf0) 18%,var(--lumiverse-bg,#12151c));cursor:zoom-in}
+.bcm-hero .bcm-ph{font-size:72px}
+.bcm-heroov{position:absolute;left:0;right:0;bottom:0;padding:48px 16px 14px;background:linear-gradient(to top,rgba(0,0,0,.82),transparent);color:#fff}
+.bcm-heroname{font-size:24px;font-weight:900;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+.bcm-herosub{font-size:12px;opacity:.85;margin-top:2px}
+.bcm-ptags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+.bcm-pmeta{font-size:12px;color:var(--lumiverse-text-muted,#9aa3ae);margin:10px 2px 12px}
+.bcm-pacts{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.bcm-pacts .bcm-btn{flex:1 1 auto;width:auto;font-size:14px;padding:12px 10px;white-space:nowrap}
+.bcm-psec .bcm-sect{display:block;margin-bottom:7px}
+.bcm-ptext{font-size:13.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.bcm-ptext.clamp{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.bcm-more{margin-top:6px;border:0;background:transparent;color:var(--lumiverse-primary,#9a8cff);font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;padding:2px 0}
+.bcm-prev0{border-top:0;margin-top:4px;padding-top:4px}
+.bcm-gsw{gap:6px}
+.bcm-gal{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.bcm-gal img{width:84px;height:112px;object-fit:cover;border-radius:10px;flex:none;cursor:zoom-in;border:1px solid var(--lumiverse-border,#333a47)}
+.bcm-chatrow{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--lumiverse-border,#333a47);background:transparent;color:inherit;font:inherit;font-size:13.5px;padding:10px 2px;cursor:pointer}
+.bcm-chatrow:first-of-type{border-top:0}
+.bcm-chatrow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bcm-chatrow .tm{flex:none;font-size:11.5px;color:var(--lumiverse-text-muted,#9aa3ae)}
+.bcm-danger{display:block;width:100%;margin:6px 0 10px;border:1px solid color-mix(in srgb,#ef6b7d 45%,transparent);background:transparent;color:#ef6b7d;font:inherit;font-weight:700;font-size:13px;border-radius:10px;padding:10px;cursor:pointer}
+.bcm-danger.armed{background:#ef6b7d;color:#fff}
+.bcm-editbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.bcm-edittitle{font-weight:800;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bcm-toast{position:sticky;bottom:12px;margin:0 auto;width:fit-content;max-width:92%;background:var(--lumiverse-text,#e7e9ee);color:var(--lumiverse-bg,#12151c);font-weight:700;font-size:13px;padding:9px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.35);opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none}
+.bcm-toast.on{opacity:1;transform:none}
+.bcm-lb{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+.bcm-lb img{max-width:100%;max-height:100%;border-radius:12px;object-fit:contain}
+.bcm-seg button{font-size:13.5px}
 .bcm-btn2{display:flex;gap:8px}.bcm-btn2 .bcm-btn{flex:1;font-size:14px;width:auto}
 .bcm input:focus,.bcm textarea:focus{outline:none;border-color:var(--lumiverse-primary,#7c6cf0)}
 .bcm-field{margin-bottom:11px}
@@ -328,7 +383,7 @@ var FIELDS = [
   { k: "first_mes", label: "첫 메시지", icon: "\uD83D\uDCAC", hint: "대화가 시작될 때 캐릭터가 보내는 첫 메시지", ta: true, ai: true, ph: '*서술* "대사" 형식으로 적어도 돼요' },
   { k: "mes_example", label: "예시 대화", icon: "\uD83D\uDDE8️", hint: "말투를 보여주는 예시 ({{user}}: / {{char}}:)", ta: true, ai: true, ph: `{{user}}: 안녕
 {{char}}: "꺼져."` },
-  { k: "alternate_greetings", label: "대체 첫 메시지", icon: "\uD83D\uDD01", hint: "줄바꿈으로 여러 개 구분", ta: true, ai: false, adv: true },
+  { k: "alternate_greetings", label: "대체 첫 메시지", icon: "\uD83D\uDD01", hint: "인사말 사이를 --- 한 줄로 구분 (여러 줄 인사말 OK)", ta: true, ai: false, adv: true },
   { k: "creator_notes", label: "제작자 노트", icon: "\uD83D\uDCCC", hint: "이용자에게 보여줄 안내 · 주의사항", ta: true, ai: false, adv: true }
 ];
 function setup(ctx) {
@@ -338,7 +393,9 @@ function setup(ctx) {
   doc.head.appendChild(style);
   const card = {};
   let image = null;
-  let mode = "import";
+  let mode = "studio";
+  let editingId = null;
+  let avatarUrl = null;
   let reqSeq = 0;
   const pending = {};
   const inputs = {};
@@ -361,9 +418,10 @@ function setup(ctx) {
   }
   const root = el("div", "bcm");
   const seg = el("div", "bcm-seg");
-  const segImport = el("button", "on", "이식");
+  const segStudio = el("button", "on", "\uD83D\uDDC2️ 내 캐릭터");
+  const segImport = el("button", "", "이식");
   const segCreate = el("button", "", "제작");
-  seg.append(segImport, segCreate);
+  seg.append(segStudio, segImport, segCreate);
   const top = el("div", "bcm-top");
   const impWrap = el("div", "bcm-card");
   impWrap.append(elLabel("캐릭터 프롬프트 붙여넣기"));
@@ -494,7 +552,37 @@ function setup(ctx) {
   jsonBtn.style.width = "100%";
   const status = el("div", "bcm-status");
   saveBar.append(saveBtn, jsonBtn, status);
-  root.append(seg, top, fieldsCard, saveBar);
+  const API = "/api/v1";
+  let listItems = [];
+  let listLoaded = false;
+  let listStale = false;
+  let profId = null;
+  let profData = null;
+  const studioWrap = el("div");
+  const listView = el("div");
+  const lhead = el("div", "bcm-lhead");
+  const search = el("input");
+  search.type = "search";
+  search.placeholder = "\uD83D\uDD0D 이름·태그 검색";
+  const sortSel = el("select", "bcm-sel");
+  sortSel.innerHTML = '<option value="upd">최근 수정</option><option value="new">최근 생성</option><option value="name">이름순</option>';
+  const reloadBtn = el("button", "bcm-copy bcm-reload", "↻");
+  reloadBtn.title = "새로고침";
+  lhead.append(search, sortSel, reloadBtn);
+  const lcount = el("div", "bcm-hint", "");
+  const grid = el("div", "bcm-grid");
+  listView.append(lhead, lcount, grid);
+  const profView = el("div");
+  profView.style.display = "none";
+  studioWrap.append(listView, profView);
+  const editBar = el("div", "bcm-editbar");
+  editBar.style.display = "none";
+  const editBack = el("button", "bcm-copy", "← 프로필로");
+  const editTitle = el("span", "bcm-edittitle", "");
+  editBar.append(editBack, editTitle);
+  const toast = el("div", "bcm-toast");
+  let lightboxEl = null;
+  root.append(seg, studioWrap, top, editBar, fieldsCard, saveBar, toast);
   function elLabel(t) {
     const d = el("div", "bcm-lbl");
     d.append(el("span", "", t));
@@ -556,22 +644,27 @@ function setup(ctx) {
       chipBox.insertBefore(c, chipIn);
     }
   }
+  function fmtMsg(raw, name) {
+    const t = esc(String(raw || "").replace(/\{\{char\}\}/gi, name).replace(/\{\{user\}\}/gi, "나"));
+    return t.replace(/\*([^*\n]+)\*/g, "<em>$1</em>").replace(/(["“][^"”\n]*["”])/g, '<span class="dq">$1</span>').replace(/\n/g, "<br>");
+  }
+  function splitGreetings(v) {
+    return v.split(/\n\s*-{3,}\s*\n/).map((x) => x.trim()).filter(Boolean);
+  }
   function esc(t) {
     return t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
   }
   function renderPreview() {
     const name = String(inputs.name.value || "").trim() || "캐릭터";
     pvName.textContent = name;
-    pvAv.innerHTML = image ? '<img src="data:' + image.mime + ";base64," + image.b64 + '" alt="">' : esc(name.slice(0, 1));
+    pvAv.innerHTML = image ? '<img src="data:' + image.mime + ";base64," + image.b64 + '" alt="">' : avatarUrl ? '<img src="' + avatarUrl + '" alt="">' : esc(name.slice(0, 1));
     let t = String(inputs.first_mes.value || "");
     if (!t.trim()) {
       preview.style.display = "none";
       return;
     }
     preview.style.display = "";
-    t = esc(t.replace(/\{\{char\}\}/gi, name).replace(/\{\{user\}\}/gi, "나"));
-    t = t.replace(/\*([^*\n]+)\*/g, "<em>$1</em>").replace(/(["“][^"”\n]*["”])/g, '<span class="dq">$1</span>').replace(/\n/g, "<br>");
-    pvText.innerHTML = t;
+    pvText.innerHTML = fmtMsg(t, name);
   }
   function refreshAll() {
     for (const f of FIELDS)
@@ -580,6 +673,9 @@ function setup(ctx) {
   }
   function valueOf(k, v) {
     return Array.isArray(v) ? v.join(k === "alternate_greetings" ? `
+
+---
+
 ` : ", ") : v || "";
   }
   function syncInputs() {
@@ -708,8 +804,7 @@ function setup(ctx) {
         c[f.k] = v;
     }
     if (c.alternate_greetings)
-      c.alternate_greetings = String(c.alternate_greetings).split(`
-`).map((s) => s.trim()).filter(Boolean);
+      c.alternate_greetings = splitGreetings(String(c.alternate_greetings));
     return c;
   }
   async function doImport() {
@@ -758,19 +853,41 @@ function setup(ctx) {
     } else
       setStatus(r.message || "생성 실패", "err");
   }
+  function saveLabel() {
+    return editingId ? "변경사항 저장" : "루미버스 캐릭터로 저장";
+  }
   async function doCreate() {
     const c = cardForSend();
     if (!c.name || !c.name.trim()) {
       setStatus("이름은 필수예요.", "err");
       return;
     }
+    if (editingId) {
+      busy(true, saveBtn, "저장 중…");
+      setStatus("변경사항을 저장하는 중…");
+      const r = await send("update", { id: editingId, card: c, image });
+      busy(false, saveBtn, saveLabel());
+      if (r.type === "updated") {
+        const id = editingId;
+        leaveEdit();
+        resetForm();
+        listStale = true;
+        await openProfile(id);
+        showToast('✅ "' + r.name + '" 저장했어요!');
+      } else
+        setStatus(r.message || "저장 실패", "err");
+      return;
+    }
     busy(true, saveBtn, "저장 중…");
     setStatus("루미버스에 캐릭터를 만드는 중…");
     const r = await send("create", { card: c, image });
-    busy(false, saveBtn, "루미버스 캐릭터로 저장");
-    if (r.type === "created")
-      setStatus('✅ "' + r.name + '" 캐릭터를 만들었어요! 캐릭터 목록에서 확인하세요.', "ok");
-    else
+    busy(false, saveBtn, saveLabel());
+    if (r.type === "created") {
+      listStale = true;
+      resetForm();
+      await openProfile(r.id);
+      showToast('✅ "' + r.name + '" 만들었어요!');
+    } else
       setStatus(r.message || "저장 실패", "err");
   }
   async function pickImage() {
@@ -783,7 +900,7 @@ function setup(ctx) {
       image = { b64, mime: f.mimeType || "image/png", filename: f.name || "avatar.png" };
       thumb.src = "data:" + image.mime + ";base64," + b64;
       thumb.style.display = "block";
-      av.classList.add("has");
+      av.classList.add("has", "new");
       renderPreview();
       setStatus("프로필 이미지를 넣었어요 (아바타 + AI 외형 참고).", "ok");
     } catch (e) {
@@ -792,19 +909,464 @@ function setup(ctx) {
   }
   function clearImage() {
     image = null;
-    thumb.removeAttribute("src");
-    thumb.style.display = "none";
-    av.classList.remove("has");
+    av.classList.remove("new");
+    if (avatarUrl) {
+      thumb.src = avatarUrl;
+      thumb.style.display = "block";
+      av.classList.add("has");
+    } else {
+      thumb.removeAttribute("src");
+      thumb.style.display = "none";
+      av.classList.remove("has");
+    }
     renderPreview();
   }
   function setMode(m) {
+    if (editingId && m !== "edit") {
+      leaveEdit();
+      resetForm();
+    }
     mode = m;
+    segStudio.className = m === "studio" || m === "edit" ? "on" : "";
     segImport.className = m === "import" ? "on" : "";
     segCreate.className = m === "create" ? "on" : "";
+    const editor = m !== "studio";
+    studioWrap.style.display = editor ? "none" : "";
+    top.style.display = m === "import" || m === "create" ? "" : "none";
     impWrap.style.display = m === "import" ? "" : "none";
     crWrap.style.display = m === "create" ? "" : "none";
+    editBar.style.display = m === "edit" ? "" : "none";
+    fieldsCard.style.display = editor ? "" : "none";
+    saveBar.style.display = editor ? "" : "none";
+    saveBtn.textContent = saveLabel();
+    if (m === "studio" && profId === null && (listStale || !listLoaded))
+      loadList();
     requestAnimationFrame(refreshAll);
   }
+  function imgUrl(c, size) {
+    const q = [];
+    if (size)
+      q.push("size=" + size);
+    if (c.updated_at)
+      q.push("v=" + c.updated_at);
+    const qs = q.length ? "?" + q.join("&") : "";
+    return c.image_id ? API + "/images/" + c.image_id + qs : API + "/characters/" + c.id + "/avatar" + qs;
+  }
+  function ago(sec) {
+    if (!sec)
+      return "";
+    const d = Date.now() / 1000 - sec;
+    if (d < 60)
+      return "방금";
+    if (d < 3600)
+      return Math.floor(d / 60) + "분 전";
+    if (d < 86400)
+      return Math.floor(d / 3600) + "시간 전";
+    if (d < 86400 * 30)
+      return Math.floor(d / 86400) + "일 전";
+    const t = new Date(sec * 1000);
+    return t.getFullYear() + "." + (t.getMonth() + 1) + "." + t.getDate();
+  }
+  function picture(src, name, cls) {
+    const w = el("div", cls);
+    w.append(el("div", "bcm-ph", (name || "?").slice(0, 1)));
+    const im = el("img");
+    im.loading = "lazy";
+    im.alt = "";
+    im.src = src;
+    im.addEventListener("error", () => im.remove());
+    w.append(im);
+    return w;
+  }
+  let toastT = null;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("on");
+    clearTimeout(toastT);
+    toastT = setTimeout(() => toast.classList.remove("on"), 2600);
+  }
+  function go(path) {
+    try {
+      history.pushState({}, "", path);
+      window.dispatchEvent(new PopStateEvent("popstate", { state: {} }));
+    } catch {
+      location.href = path;
+    }
+  }
+  function lightbox(src) {
+    closeLightbox();
+    const lb = el("div", "bcm-lb");
+    const im = el("img");
+    im.src = src;
+    im.alt = "";
+    lb.append(im);
+    lb.addEventListener("click", closeLightbox);
+    doc.body.appendChild(lb);
+    lightboxEl = lb;
+  }
+  function closeLightbox() {
+    try {
+      lightboxEl && lightboxEl.remove();
+    } catch {}
+    lightboxEl = null;
+  }
+  async function loadList() {
+    grid.innerHTML = "";
+    lcount.className = "bcm-hint";
+    lcount.innerHTML = '<span class="bcm-sp"></span>캐릭터를 불러오는 중…';
+    const r = await send("list", {});
+    if (r.type !== "list") {
+      lcount.className = "bcm-hint err";
+      lcount.textContent = (r.message || "불러오기 실패") + " (↻ 로 다시 시도)";
+      return;
+    }
+    listItems = r.items || [];
+    listLoaded = true;
+    listStale = false;
+    renderGrid();
+  }
+  function renderGrid() {
+    const q = search.value.trim().toLowerCase();
+    const items = listItems.filter((c) => !q || String(c.name).toLowerCase().includes(q) || (c.tags || []).some((t) => String(t).toLowerCase().includes(q)));
+    const so = sortSel.value;
+    items.sort((a, b) => so === "name" ? String(a.name).localeCompare(String(b.name), "ko") : so === "new" ? b.created_at - a.created_at : b.updated_at - a.updated_at);
+    lcount.className = "bcm-hint";
+    lcount.textContent = q ? "검색 결과 " + items.length + "명 / 전체 " + listItems.length + "명" : "캐릭터 " + listItems.length + "명";
+    grid.innerHTML = "";
+    if (!q) {
+      const nc = el("button", "bcm-cc bcm-new");
+      nc.innerHTML = '<div class="bcm-newin"><div style="font-size:30px;line-height:1">＋</div><div>새 캐릭터</div></div>';
+      nc.addEventListener("click", () => {
+        resetForm();
+        setMode("create");
+      });
+      grid.append(nc);
+    }
+    for (const c of items) {
+      const cc = el("button", "bcm-cc");
+      const pic = picture(imgUrl(c, "sm"), c.name, "bcm-ccimg");
+      pic.append(el("div", "bcm-ccname", c.name));
+      const meta = el("div", "bcm-ccmeta");
+      if ((c.tags || []).length) {
+        const tg = el("div", "bcm-cctags");
+        for (const t of c.tags.slice(0, 2))
+          tg.append(el("span", "", "#" + t));
+        meta.append(tg);
+      }
+      meta.append(el("div", "bcm-ccblurb", c.blurb || " "));
+      cc.append(pic, meta);
+      cc.addEventListener("click", () => openProfile(c.id));
+      grid.append(cc);
+    }
+    if (!items.length && q)
+      grid.append(el("div", "bcm-hint", "검색 결과가 없어요."));
+  }
+  function showList() {
+    profId = null;
+    profData = null;
+    closeLightbox();
+    profView.style.display = "none";
+    listView.style.display = "";
+    if (listStale || !listLoaded)
+      loadList();
+  }
+  let gIdx = 0;
+  async function openProfile(id) {
+    profId = id;
+    gIdx = 0;
+    setMode("studio");
+    listView.style.display = "none";
+    profView.style.display = "";
+    profView.innerHTML = '<div class="bcm-hint" style="padding:36px 0;text-align:center"><span class="bcm-sp"></span>불러오는 중…</div>';
+    try {
+      root.scrollIntoView({ block: "start" });
+    } catch {}
+    const r = await send("get", { id });
+    if (profId !== id)
+      return;
+    if (r.type !== "character") {
+      profView.innerHTML = "";
+      const back = el("button", "bcm-copy", "← 목록");
+      back.addEventListener("click", showList);
+      profView.append(back, el("div", "bcm-status err", r.message || "불러오기 실패"));
+      return;
+    }
+    profData = r;
+    renderProfile();
+  }
+  function renderProfile() {
+    const c = profData.character;
+    const chats = profData.chats || [];
+    const gal = profData.gallery || [];
+    const greets = [String(c.first_mes || ""), ...(c.alternate_greetings || []).map(String)];
+    if (gIdx >= greets.length)
+      gIdx = 0;
+    profView.innerHTML = "";
+    const bar = el("div", "bcm-pbar");
+    const back = el("button", "bcm-copy", "← 목록");
+    back.addEventListener("click", showList);
+    bar.append(back);
+    profView.append(bar);
+    const hero = picture(imgUrl(c, "lg"), c.name, "bcm-hero");
+    const ov = el("div", "bcm-heroov");
+    ov.append(el("div", "bcm-heroname", c.name));
+    if (c.creator)
+      ov.append(el("div", "bcm-herosub", "by " + c.creator));
+    hero.append(ov);
+    hero.addEventListener("click", () => lightbox(imgUrl(c)));
+    profView.append(hero);
+    if ((c.tags || []).length) {
+      const tg = el("div", "bcm-ptags");
+      for (const t of c.tags)
+        tg.append(el("span", "bcm-chiptag", "#" + t));
+      profView.append(tg);
+    }
+    profView.append(el("div", "bcm-pmeta", "\uD83D\uDCAC 채팅 " + (profData.chatTotal || 0) + "개" + (c.updated_at ? " · ✏️ " + ago(c.updated_at) + " 수정" : "")));
+    const acts = el("div", "bcm-pacts");
+    const neu = el("button", "bcm-btn " + (chats.length ? "sec" : "pri"), "");
+    const setNeuLabel = () => {
+      neu.textContent = greets.length > 1 ? "＋ 새 대화 (인사말 " + (gIdx + 1) + ")" : "＋ 새 대화";
+    };
+    setNeuLabel();
+    if (chats.length) {
+      const cont = el("button", "bcm-btn pri", "\uD83D\uDCAC 이어서 대화");
+      cont.addEventListener("click", () => go("/chat/" + chats[0].id));
+      acts.append(cont);
+    }
+    neu.addEventListener("click", () => newChat(c.id, gIdx, neu));
+    const ed = el("button", "bcm-btn sec", "✏️ 수정");
+    ed.addEventListener("click", startEdit);
+    acts.append(neu, ed);
+    profView.append(acts);
+    const section = (icon, title, body) => {
+      if (!body || !body.trim())
+        return;
+      const s = el("div", "bcm-card bcm-psec");
+      s.append(el("div", "bcm-sect", icon + " " + title));
+      const b = el("div", "bcm-ptext clamp");
+      b.textContent = body.trim();
+      const more = el("button", "bcm-more", "더보기");
+      more.addEventListener("click", () => {
+        b.classList.toggle("clamp");
+        more.textContent = b.classList.contains("clamp") ? "더보기" : "접기";
+      });
+      s.append(b, more);
+      profView.append(s);
+      requestAnimationFrame(() => {
+        if (b.scrollHeight <= b.clientHeight + 4)
+          more.remove();
+      });
+    };
+    section("\uD83D\uDCE3", "소개", c.creator_notes);
+    section("\uD83D\uDCDD", "캐릭터 설명", c.description);
+    section("\uD83D\uDCAD", "성격 · 말투", c.personality);
+    section("\uD83C\uDF0D", "세계관 · 상황", c.scenario);
+    if (greets.some((g) => g.trim())) {
+      const s = el("div", "bcm-card bcm-psec");
+      const h = el("div", "bcm-sech");
+      h.append(el("span", "bcm-sect", "\uD83D\uDCAC 첫 메시지"));
+      const bub = el("div", "bcm-prev bcm-prev0");
+      const pa = el("div", "pa");
+      const im = el("img");
+      im.src = imgUrl(c, "sm");
+      im.alt = "";
+      im.addEventListener("error", () => {
+        pa.textContent = String(c.name).slice(0, 1);
+      });
+      pa.append(im);
+      const pb = el("div", "pb");
+      const pn = el("div", "pn", c.name);
+      const pt = el("div", "pt");
+      pb.append(pn, pt);
+      bub.append(pa, pb);
+      const draw = () => {
+        const g = greets[gIdx] || "";
+        pt.innerHTML = g.trim() ? fmtMsg(g, c.name) : '<span style="opacity:.6">(이 인사말은 비어 있어요)</span>';
+      };
+      if (greets.length > 1) {
+        const sw = el("span", "bcm-row bcm-gsw");
+        const prev = el("button", "bcm-copy", "◀");
+        const nxt = el("button", "bcm-copy", "▶");
+        const lab = el("span", "bcm-cnt", "");
+        const upd = () => {
+          lab.textContent = gIdx + 1 + " / " + greets.length;
+          draw();
+          setNeuLabel();
+        };
+        prev.addEventListener("click", () => {
+          gIdx = (gIdx - 1 + greets.length) % greets.length;
+          upd();
+        });
+        nxt.addEventListener("click", () => {
+          gIdx = (gIdx + 1) % greets.length;
+          upd();
+        });
+        sw.append(prev, lab, nxt);
+        h.append(sw);
+        upd();
+      } else
+        draw();
+      s.append(h, bub);
+      profView.append(s);
+    }
+    if (gal.length) {
+      const s = el("div", "bcm-card bcm-psec");
+      s.append(el("div", "bcm-sect", "\uD83D\uDDBC️ 갤러리 (" + gal.length + ")"));
+      const strip = el("div", "bcm-gal");
+      for (const g of gal) {
+        const t = el("img");
+        t.loading = "lazy";
+        t.alt = g.caption || "";
+        t.src = API + "/images/" + g.image_id + "?size=sm";
+        t.addEventListener("click", () => lightbox(API + "/images/" + g.image_id));
+        t.addEventListener("error", () => t.remove());
+        strip.append(t);
+      }
+      s.append(strip);
+      profView.append(s);
+    }
+    if (chats.length) {
+      const s = el("div", "bcm-card bcm-psec");
+      s.append(el("div", "bcm-sect", "\uD83D\uDD58 최근 대화"));
+      for (const ch of chats) {
+        const row = el("button", "bcm-chatrow");
+        row.append(el("span", "nm", ch.name || "(이름 없는 대화)"), el("span", "tm", ago(ch.updated_at)));
+        row.addEventListener("click", () => go("/chat/" + ch.id));
+        s.append(row);
+      }
+      profView.append(s);
+    }
+    const del = el("button", "bcm-danger", "\uD83D\uDDD1️ 캐릭터 삭제");
+    let armT = null;
+    del.addEventListener("click", async () => {
+      if (!del.classList.contains("armed")) {
+        del.classList.add("armed");
+        del.textContent = "정말 삭제할까요? 한 번 더 누르면 삭제돼요";
+        armT = setTimeout(() => {
+          del.classList.remove("armed");
+          del.textContent = "\uD83D\uDDD1️ 캐릭터 삭제";
+        }, 4000);
+        return;
+      }
+      clearTimeout(armT);
+      del.disabled = true;
+      del.innerHTML = '<span class="bcm-sp"></span>삭제 중…';
+      const r = await send("delete", { id: c.id });
+      if (r.type === "deleted") {
+        listStale = true;
+        showList();
+        showToast('"' + c.name + '" 삭제했어요.');
+      } else {
+        del.disabled = false;
+        del.textContent = "\uD83D\uDDD1️ 캐릭터 삭제";
+        showToast(r.message || "삭제 실패");
+      }
+    });
+    profView.append(del);
+  }
+  async function newChat(id, gi, btn) {
+    const label = btn.textContent || "";
+    btn.disabled = true;
+    btn.innerHTML = '<span class="bcm-sp"></span>대화방 만드는 중…';
+    try {
+      const res = await fetch(API + "/chats", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ character_id: id, greeting_index: gi })
+      });
+      if (!res.ok)
+        throw new Error("HTTP " + res.status);
+      const chat = await res.json();
+      const cid = chat && (chat.id || chat.data && chat.data.id);
+      if (!cid)
+        throw new Error("no id");
+      listStale = true;
+      go("/chat/" + cid);
+    } catch {
+      showToast("새 대화를 바로 못 만들어서 루미버스 캐릭터 화면으로 이동해요.");
+      go("/characters/" + id);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+  }
+  function startEdit() {
+    if (!profData)
+      return;
+    const c = profData.character;
+    resetForm();
+    editingId = c.id;
+    avatarUrl = imgUrl(c, "lg");
+    thumb.src = avatarUrl;
+    thumb.style.display = "block";
+    av.classList.add("has");
+    editTitle.textContent = "✏️ " + c.name + " 수정 중";
+    setMode("edit");
+    const src = {};
+    for (const k of ["name", "description", "personality", "scenario", "first_mes", "mes_example", "creator_notes"])
+      src[k] = c[k] || "";
+    src.tags = (c.tags || []).join(", ");
+    src.alternate_greetings = (c.alternate_greetings || []).join(`
+
+---
+
+`);
+    for (const f of FIELDS) {
+      inputs[f.k].value = src[f.k] || "";
+      card[f.k] = src[f.k] || "";
+    }
+    userEdited.clear();
+    adv.open = !!((c.alternate_greetings || []).length || c.creator_notes);
+    requestAnimationFrame(() => {
+      refreshAll();
+      renderPreview();
+    });
+    try {
+      root.scrollIntoView({ block: "start" });
+    } catch {}
+  }
+  function leaveEdit() {
+    editingId = null;
+    avatarUrl = null;
+  }
+  function resetForm() {
+    fillTimers.forEach(clearTimeout);
+    fillTimers = [];
+    for (const f of FIELDS) {
+      inputs[f.k].value = "";
+      delete card[f.k];
+    }
+    userEdited.clear();
+    image = null;
+    avatarUrl = null;
+    thumb.removeAttribute("src");
+    thumb.style.display = "none";
+    av.classList.remove("has", "new");
+    impTa.value = "";
+    crIn.value = "";
+    showChip("");
+    setStatus("");
+    refreshAll();
+    renderPreview();
+  }
+  editBack.addEventListener("click", () => {
+    const id = editingId;
+    leaveEdit();
+    resetForm();
+    if (id)
+      openProfile(id);
+    else
+      setMode("studio");
+  });
+  search.addEventListener("input", renderGrid);
+  sortSel.addEventListener("change", renderGrid);
+  reloadBtn.addEventListener("click", loadList);
+  segStudio.addEventListener("click", () => {
+    if (mode === "studio" && profId)
+      showList();
+    setMode("studio");
+  });
   segImport.addEventListener("click", () => setMode("import"));
   segCreate.addEventListener("click", () => setMode("create"));
   impBtn.addEventListener("click", doImport);
@@ -879,6 +1441,7 @@ function setup(ctx) {
   });
   saveBtn.addEventListener("click", doCreate);
   jsonBtn.addEventListener("click", () => copyText(JSON.stringify(cardForSend(), null, 2), jsonBtn));
+  setMode("studio");
   const handles = [];
   let tab = null;
   try {
@@ -887,7 +1450,7 @@ function setup(ctx) {
         id: "botcard-maker",
         title: "봇카드 제작 도우미",
         shortName: "봇카드",
-        headerTitle: "봇카드 제작 도우미",
+        headerTitle: "캐릭터 스튜디오",
         description: "설정 붙여넣기·이미지로 이식하거나 AI로 봇카드를 만들어 루미버스 캐릭터로 저장",
         keywords: ["봇카드", "캐릭터", "제작", "이식", "import", "character", "card", "bot"],
         iconSvg: ICON
@@ -918,6 +1481,8 @@ function setup(ctx) {
     try {
       offMsg && offMsg();
     } catch {}
+    closeLightbox();
+    clearTimeout(toastT);
     try {
       ro && ro.disconnect();
     } catch {}
