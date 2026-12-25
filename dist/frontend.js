@@ -272,6 +272,10 @@ var CSS = `
   [${DLG_ATTR}] { display: block !important; margin: 0.45em 0 !important; }
   p > [${DLG_ATTR}]:first-child { margin-top: 0 !important; }
 `;
+var COLOR_CSS = `
+  span[style*="color"]:not(:is(${UI}) span), font[color]:not(:is(${UI}) font) { color: var(--enki-dialogue-color) !important; }
+  span[style*="color"]:not(:is(${UI}) span) *, font[color]:not(:is(${UI}) font) * { color: inherit !important; }
+`;
 var QUOTE_START = /^[\s\u200b]*["“「『‘'«]/;
 function isChatFixOn() {
   try {
@@ -312,12 +316,16 @@ function startChatFix(doc) {
       sr.querySelectorAll(`[${DLG_ATTR}]`).forEach((n) => n.removeAttribute(DLG_ATTR));
       return;
     }
+    const host = sr.host;
+    const dlgColor = host ? getComputedStyle(host).getPropertyValue("--enki-dialogue-color").trim() : "";
+    const css = CSS + (dlgColor ? COLOR_CSS : "");
     if (!st) {
       st = doc.createElement("style");
       st.setAttribute(STYLE_ATTR, "");
-      st.textContent = CSS;
       sr.appendChild(st);
     }
+    if (st.textContent !== css)
+      st.textContent = css;
     sr.querySelectorAll('span[style*="color"], font[color]').forEach((el) => {
       if (el.hasAttribute(DLG_ATTR))
         return;

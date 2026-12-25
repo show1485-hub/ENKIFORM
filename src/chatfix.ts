@@ -21,6 +21,11 @@ const CSS = `
   p > [${DLG_ATTR}]:first-child { margin-top: 0 !important; }
 `;
 
+const COLOR_CSS = `
+  span[style*="color"]:not(:is(${UI}) span), font[color]:not(:is(${UI}) font) { color: var(--enki-dialogue-color) !important; }
+  span[style*="color"]:not(:is(${UI}) span) *, font[color]:not(:is(${UI}) font) * { color: inherit !important; }
+`;
+
 const QUOTE_START = /^[\s\u200b]*["“「『‘'«]/;
 
 export function isChatFixOn(): boolean {
@@ -56,7 +61,12 @@ export function startChatFix(doc: Document): { refresh: () => void; stop: () => 
       sr.querySelectorAll(`[${DLG_ATTR}]`).forEach((n) => n.removeAttribute(DLG_ATTR));
       return;
     }
-    if (!st) { st = doc.createElement('style'); st.setAttribute(STYLE_ATTR, ''); st.textContent = CSS; sr.appendChild(st); }
+    // 테마가 대사 색(--enki-dialogue-color)을 정해 두면 모델이 넣은 색 대신 그 색으로 맞춤
+    const host = sr.host as HTMLElement;
+    const dlgColor = host ? getComputedStyle(host).getPropertyValue('--enki-dialogue-color').trim() : '';
+    const css = CSS + (dlgColor ? COLOR_CSS : '');
+    if (!st) { st = doc.createElement('style'); st.setAttribute(STYLE_ATTR, ''); sr.appendChild(st); }
+    if (st.textContent !== css) st.textContent = css;
     sr.querySelectorAll<HTMLElement>('span[style*="color"], font[color]').forEach((el) => {
       if (el.hasAttribute(DLG_ATTR)) return;
       // 표·목록·버튼 같은 UI 안은 제외, 문단/블록 바로 아래의 대사만
