@@ -3,8 +3,8 @@
   "name": "엔키폼",
   "identifier": "lv_botcard_maker",
   "author": "show1485-hub",
-  "github": "https://github.com/show1485-hub/Lumibotmaker",
-  "homepage": "https://github.com/show1485-hub/Lumibotmaker",
+  "github": "https://github.com/show1485-hub/ENKIFORM",
+  "homepage": "https://github.com/show1485-hub/ENKIFORM",
   "description": "엔키폼(Enkiform): 루미버스를 AI 챗 플랫폼처럼. 내 캐릭터 카드 목록(찜·태그 필터), 티팟 스타일 프로필(모바일/넓은 화면, 라이트·다크 자동)과 대화시작, 캐릭터 제작·수정·이식(프롬프트 붙여넣기 즉시 자동 분배, AI 초안) — 장기기억·채팅 화면도 이어서 추가 예정.",
   "permissions": [
     "characters",
