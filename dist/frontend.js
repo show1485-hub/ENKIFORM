@@ -252,6 +252,143 @@ function trimBlock(s) {
 `).replace(/\s+$/, "");
 }
 
+// src/chatfix.ts
+/*!
+ * 엔키폼 채팅 보정
+ * 모델이 <span style="color"> 같은 인라인 스타일을 쓰면 루미버스는 그 답변을
+ * Shadow DOM(격리 상자) 안에 그려서 테마 CSS가 닿지 않는다.
+ * 여기서 열린 shadowRoot에 직접 스타일을 넣어 문단 간격을 넓히고,
+ * 따옴표로 시작하는 색상 대사만 골라 제 줄로 떼어 준다.
+ * 상태창·폰 UI 같은 커스텀 HTML(not-prose, 기본 스타일 제거된 상자)은 건드리지 않는다.
+ */
+var STYLE_ATTR = "data-enkiform-chatfix";
+var DLG_ATTR = "data-enki-dlg";
+var KEY = "enkiform.chatfix";
+var CSS = `
+  p { margin: 0 0 1.1em !important; }
+  p:last-child { margin-bottom: 0 !important; }
+  [${DLG_ATTR}] { display: block !important; margin: 0.45em 0 !important; }
+  p > [${DLG_ATTR}]:first-child { margin-top: 0 !important; }
+`;
+var QUOTE_START = /^[\s\u200b]*["“「『‘'«]/;
+function isChatFixOn() {
+  try {
+    return localStorage.getItem(KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+function setChatFixOn(on) {
+  try {
+    localStorage.setItem(KEY, on ? "1" : "0");
+  } catch {}
+}
+function startChatFix(doc) {
+  const watched = new WeakSet;
+  const observers = [];
+  let scheduled = false;
+  let stopped = false;
+  const isProseIsland = (sr) => {
+    if (!sr.querySelector("style[data-lumi-island-base]"))
+      return false;
+    if (sr.querySelector(".not-prose, .not-island-prose"))
+      return false;
+    return true;
+  };
+  const patchRoot = (sr) => {
+    if (stopped)
+      return;
+    const on = isChatFixOn() && isProseIsland(sr);
+    let st = sr.querySelector(`style[${STYLE_ATTR}]`);
+    if (!on) {
+      if (st)
+        st.remove();
+      sr.querySelectorAll(`[${DLG_ATTR}]`).forEach((n) => n.removeAttribute(DLG_ATTR));
+      return;
+    }
+    if (!st) {
+      st = doc.createElement("style");
+      st.setAttribute(STYLE_ATTR, "");
+      st.textContent = CSS;
+      sr.appendChild(st);
+    }
+    sr.querySelectorAll('span[style*="color"], font[color]').forEach((el) => {
+      if (el.hasAttribute(DLG_ATTR))
+        return;
+      if (el.closest('table, ul, ol, li, button, summary, details, [style*="display:flex"], [style*="display: flex"], [style*="grid"]'))
+        return;
+      const parent = el.parentElement;
+      if (parent && parent.tagName === "SPAN")
+        return;
+      const txt = el.textContent || "";
+      if (txt.length < 2 || !QUOTE_START.test(txt))
+        return;
+      el.setAttribute(DLG_ATTR, "");
+    });
+  };
+  const watchRoot = (sr) => {
+    if (watched.has(sr))
+      return;
+    watched.add(sr);
+    const mo = new MutationObserver(() => {
+      queueMicrotask(() => patchRoot(sr));
+    });
+    mo.observe(sr, { childList: true, subtree: true, characterData: false });
+    observers.push(mo);
+  };
+  const scan = () => {
+    scheduled = false;
+    if (stopped)
+      return;
+    doc.querySelectorAll("[data-lumiverse-html-island]").forEach((host) => {
+      const sr = host.shadowRoot;
+      if (!sr)
+        return;
+      watchRoot(sr);
+      patchRoot(sr);
+    });
+  };
+  const schedule = () => {
+    if (scheduled || stopped)
+      return;
+    scheduled = true;
+    requestAnimationFrame(() => setTimeout(scan, 0));
+  };
+  const docObserver = new MutationObserver((muts) => {
+    for (const m of muts) {
+      if (m.addedNodes.length) {
+        schedule();
+        return;
+      }
+    }
+  });
+  docObserver.observe(doc.body, { childList: true, subtree: true });
+  const iv = setInterval(scan, 2500);
+  schedule();
+  return {
+    refresh: () => {
+      doc.querySelectorAll("[data-lumiverse-html-island]").forEach((h) => {
+        const sr = h.shadowRoot;
+        if (sr)
+          patchRoot(sr);
+      });
+    },
+    stop: () => {
+      stopped = true;
+      docObserver.disconnect();
+      clearInterval(iv);
+      observers.forEach((o) => o.disconnect());
+      doc.querySelectorAll("[data-lumiverse-html-island]").forEach((h) => {
+        const sr = h.shadowRoot;
+        if (!sr)
+          return;
+        sr.querySelector(`style[${STYLE_ATTR}]`)?.remove();
+        sr.querySelectorAll(`[${DLG_ATTR}]`).forEach((n) => n.removeAttribute(DLG_ATTR));
+      });
+    }
+  };
+}
+
 // src/frontend.ts
 /*!
  * 엔키폼 (Enkiform) — frontend
@@ -259,7 +396,7 @@ function trimBlock(s) {
  * 이식(붙여넣기/이미지 → 자동 분류) · 제작(연결된 AI로 필드 생성) → 루미버스 캐릭터 저장.
  */
 var ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="9" r="2.4"/><path d="M8 16c.8-1.8 2.2-2.6 4-2.6S15.2 14.2 16 16M8 20.5h8"/></svg>';
-var CSS = `
+var CSS2 = `
 .bcm{font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:var(--lumiverse-text,#e7e9ee);padding:12px 12px 28px;max-width:560px;margin:0 auto}
 .bcm *{box-sizing:border-box}
 .bcm-seg{display:flex;background:var(--lumiverse-surface,#1c2029);border:1px solid var(--lumiverse-border,#333a47);border-radius:12px;padding:3px;margin-bottom:14px}
@@ -455,6 +592,9 @@ var CSS = `
 .tp.wide .tp-cta{flex:none;height:48px;font-size:15px}
 .tp.wide .tp-dates,.tp.wide .tp-tabs{margin-left:0;margin-right:0}
 .tp.wide .tp-panels{padding-left:0;padding-right:0}
+.bcm-cfrow{display:flex;gap:10px;align-items:flex-start;margin:22px 0 6px;padding:12px;border:1px solid var(--lumiverse-border,#333a47);border-radius:12px;cursor:pointer;font-size:13.5px;line-height:1.45}
+.bcm-cfrow input{width:18px;height:18px;margin-top:2px;accent-color:#1fb36b;flex:none}
+.bcm-cfrow small{color:var(--lumiverse-text-muted,#9aa3ae);font-size:11.5px}
 .bcm-btn2{display:flex;gap:8px}.bcm-btn2 .bcm-btn{flex:1;font-size:14px;width:auto}
 .bcm input:focus,.bcm textarea:focus{outline:none;border-color:var(--lumiverse-primary,#7c6cf0)}
 .bcm-field{margin-bottom:11px}
@@ -492,7 +632,7 @@ var FIELDS = [
 function setup(ctx) {
   const doc = document;
   const style = doc.createElement("style");
-  style.textContent = CSS;
+  style.textContent = CSS2;
   doc.head.appendChild(style);
   const card = {};
   let image = null;
@@ -675,7 +815,14 @@ function setup(ctx) {
   const lcount = el("div", "bcm-hint", "");
   const lchips = el("div", "tp-chips");
   const grid = el("div", "bcm-grid");
-  listView.append(lhead, lchips, lcount, grid);
+  const cfRow = el("label", "bcm-cfrow");
+  const cfBox = el("input");
+  cfBox.type = "checkbox";
+  cfBox.checked = isChatFixOn();
+  const cfText = el("span", "");
+  cfText.innerHTML = "<b>\uD83D\uDCAC 채팅 보정</b><br><small>대사 색이 들어간 답변도 문단 간격을 넓히고 대사를 제 줄로 떼어 줘요 (티팟풍)</small>";
+  cfRow.append(cfBox, cfText);
+  listView.append(lhead, lchips, lcount, grid, cfRow);
   const profView = el("div");
   profView.style.display = "none";
   studioWrap.append(listView, profView);
@@ -1941,6 +2088,17 @@ function setup(ctx) {
   saveBtn.addEventListener("click", doCreate);
   jsonBtn.addEventListener("click", () => copyText(JSON.stringify(cardForSend(), null, 2), jsonBtn));
   setMode("studio");
+  let chatFix = null;
+  try {
+    chatFix = startChatFix(doc);
+  } catch {}
+  cfBox.addEventListener("change", () => {
+    setChatFixOn(cfBox.checked);
+    try {
+      chatFix && chatFix.refresh();
+    } catch {}
+    showToast(cfBox.checked ? "채팅 보정을 켰어요" : "채팅 보정을 껐어요");
+  });
   const handles = [];
   let tab = null;
   try {
@@ -1983,6 +2141,9 @@ function setup(ctx) {
     closeLightbox();
     closePop();
     clearTimeout(toastT);
+    try {
+      chatFix && chatFix.stop();
+    } catch {}
     doc.removeEventListener("keydown", onKey);
     try {
       ro && ro.disconnect();

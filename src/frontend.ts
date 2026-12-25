@@ -5,6 +5,7 @@
  */
 
 import { quickParse } from './parse';
+import { startChatFix, isChatFixOn, setChatFixOn } from './chatfix';
 
 type Ctx = any;
 
@@ -206,6 +207,9 @@ const CSS = `
 .tp.wide .tp-cta{flex:none;height:48px;font-size:15px}
 .tp.wide .tp-dates,.tp.wide .tp-tabs{margin-left:0;margin-right:0}
 .tp.wide .tp-panels{padding-left:0;padding-right:0}
+.bcm-cfrow{display:flex;gap:10px;align-items:flex-start;margin:22px 0 6px;padding:12px;border:1px solid var(--lumiverse-border,#333a47);border-radius:12px;cursor:pointer;font-size:13.5px;line-height:1.45}
+.bcm-cfrow input{width:18px;height:18px;margin-top:2px;accent-color:#1fb36b;flex:none}
+.bcm-cfrow small{color:var(--lumiverse-text-muted,#9aa3ae);font-size:11.5px}
 .bcm-btn2{display:flex;gap:8px}.bcm-btn2 .bcm-btn{flex:1;font-size:14px;width:auto}
 .bcm input:focus,.bcm textarea:focus{outline:none;border-color:var(--lumiverse-primary,#7c6cf0)}
 .bcm-field{margin-bottom:11px}
@@ -391,7 +395,12 @@ export function setup(ctx: Ctx) {
   const lcount = el('div', 'bcm-hint', '');
   const lchips = el('div', 'tp-chips');
   const grid = el('div', 'bcm-grid');
-  listView.append(lhead, lchips, lcount, grid);
+  const cfRow = el('label', 'bcm-cfrow');
+  const cfBox = el('input') as HTMLInputElement; cfBox.type = 'checkbox'; cfBox.checked = isChatFixOn();
+  const cfText = el('span', '');
+  cfText.innerHTML = '<b>💬 채팅 보정</b><br><small>대사 색이 들어간 답변도 문단 간격을 넓히고 대사를 제 줄로 떼어 줘요 (티팟풍)</small>';
+  cfRow.append(cfBox, cfText);
+  listView.append(lhead, lchips, lcount, grid, cfRow);
   const profView = el('div'); profView.style.display = 'none';
   studioWrap.append(listView, profView);
   const editBar = el('div', 'bcm-editbar'); editBar.style.display = 'none';
@@ -1156,6 +1165,11 @@ export function setup(ctx: Ctx) {
 
   setMode('studio');
 
+  // ---- 채팅 보정 ----
+  let chatFix: { refresh: () => void; stop: () => void } | null = null;
+  try { chatFix = startChatFix(doc); } catch {}
+  cfBox.addEventListener('change', () => { setChatFixOn(cfBox.checked); try { chatFix && chatFix.refresh(); } catch {} showToast(cfBox.checked ? '채팅 보정을 켰어요' : '채팅 보정을 껐어요'); });
+
   // ---- 호스트 등록 ----
   const handles: any[] = [];
   let tab: any = null;
@@ -1188,7 +1202,7 @@ export function setup(ctx: Ctx) {
 
   return () => {
     try { offMsg && offMsg(); } catch {}
-    closeLightbox(); closePop(); clearTimeout(toastT); doc.removeEventListener('keydown', onKey);
+    closeLightbox(); closePop(); clearTimeout(toastT); try { chatFix && chatFix.stop(); } catch {} doc.removeEventListener('keydown', onKey);
     try { ro && ro.disconnect(); } catch {}
     fillTimers.forEach(clearTimeout); clearTimeout(qt);
     for (const h of handles.reverse()) { try { h.destroy && h.destroy(); } catch {} }
