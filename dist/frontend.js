@@ -254,7 +254,7 @@ function trimBlock(s) {
 
 // src/frontend.ts
 /*!
- * 봇카드 제작 도우미 — frontend
+ * 엔키폼 (Enkiform) — frontend
  * 드로어 탭 + 입력바 액션으로 여는 봇카드 편집 패널.
  * 이식(붙여넣기/이미지 → 자동 분류) · 제작(연결된 AI로 필드 생성) → 루미버스 캐릭터 저장.
  */
@@ -1947,11 +1947,11 @@ function setup(ctx) {
     if (typeof ctx.ui?.registerDrawerTab === "function") {
       tab = ctx.ui.registerDrawerTab({
         id: "botcard-maker",
-        title: "봇카드 제작 도우미",
-        shortName: "봇카드",
-        headerTitle: "캐릭터 스튜디오",
-        description: "설정 붙여넣기·이미지로 이식하거나 AI로 봇카드를 만들어 루미버스 캐릭터로 저장",
-        keywords: ["봇카드", "캐릭터", "제작", "이식", "import", "character", "card", "bot"],
+        title: "엔키폼",
+        shortName: "엔키폼",
+        headerTitle: "엔키폼",
+        description: "내 캐릭터 목록·플랫폼식 프로필·제작·이식을 한곳에서",
+        keywords: ["엔키폼", "enkiform", "봇카드", "캐릭터", "제작", "이식", "import", "character", "card", "bot"],
         iconSvg: ICON
       });
       handles.push(tab);
@@ -1963,7 +1963,7 @@ function setup(ctx) {
   } catch {}
   try {
     if (typeof ctx.ui?.registerInputBarAction === "function") {
-      const action = ctx.ui.registerInputBarAction({ id: "botcard-maker-open", label: "봇카드 제작", iconSvg: ICON });
+      const action = ctx.ui.registerInputBarAction({ id: "botcard-maker-open", label: "엔키폼", iconSvg: ICON });
       handles.push(action);
       if (typeof action.onClick === "function")
         action.onClick(() => {

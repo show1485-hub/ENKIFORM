@@ -1,5 +1,5 @@
 /*!
- * 봇카드 제작 도우미 — backend
+ * 엔키폼 (Enkiform) — backend
  * 프런트엔드에서 온 요청을 받아 (1) 붙여넣은 플랫폼 설정 텍스트를 봇카드 필드로 파싱,
  * (2) 연결된 모델로 필드 초안 생성, (3) 루미버스 캐릭터로 생성 + 아바타 설정.
  * 모든 LLM 호출은 사용자의 활성 연결/프리셋을 쓰는 spindle.generate.quiet 사용.
@@ -144,7 +144,7 @@ export function start(_api?: any) {
           for (const k of ['description', 'personality', 'scenario', 'first_mes', 'mes_example', 'creator_notes']) if (card[k]) input[k] = card[k];
           if (card.tags) input.tags = card.tags;
           if (card.alternate_greetings) input.alternate_greetings = card.alternate_greetings;
-          input.creator = '봇카드 제작 도우미';
+          input.creator = '엔키폼';
           const c = await spindle.characters.create(input, uid);
           if (payload.image && payload.image.b64) {
             try {
