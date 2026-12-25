@@ -229,6 +229,7 @@ const CSS = `
 .bcm-copy:hover{background:var(--lumiverse-fill-hover,#ffffff14)}
 .bcm-status{font-size:12.5px;text-align:center;min-height:18px;margin-top:8px;color:var(--lumiverse-text-muted,#9aa3ae)}
 .bcm-status.err{color:#ef6b7d}.bcm-status.ok{color:#4fd09a}
+.bcm textarea.bcm-concept{resize:none;overflow:hidden;min-height:46px;line-height:1.55;display:block}
 .bcm-hint{font-size:11.5px;color:var(--lumiverse-text-muted,#9aa3ae);margin:0 2px 8px;line-height:1.5}
 .bcm-sp{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:bcmspin .7s linear infinite;vertical-align:-1px;margin-right:5px}
 @keyframes bcmspin{to{transform:rotate(360deg)}}
@@ -301,7 +302,7 @@ export function setup(ctx: Ctx) {
   const crWrap = el('div', 'bcm-card');
   crWrap.append(elLabel('컨셉 한 줄'));
   const crHint = el('div', 'bcm-hint', '컨셉을 적고 "전체 초안 생성"을 누르면 연결된 AI가 카드 전체를 만들어요. 각 칸의 ✨ 버튼으로 항목별 재생성도 됩니다.');
-  const crIn = el('input') as HTMLInputElement; crIn.type = 'text'; crIn.placeholder = '예) 비 오는 날 헌책방을 지키는 다정한 유령 사서';
+  const crIn = el('textarea', 'bcm-concept') as HTMLTextAreaElement; crIn.rows = 1; crIn.placeholder = '예) 비 오는 날 헌책방을 지키는 다정한 유령 사서';
   const crBtn = el('button', 'bcm-btn pri', '✨ 전체 초안 AI 생성') as HTMLButtonElement;
   crWrap.append(crHint, crIn, el('div'), crBtn);
   (crWrap.lastChild!.previousSibling as HTMLElement).style.height = '8px';
@@ -470,7 +471,7 @@ export function setup(ctx: Ctx) {
     preview.style.display = '';
     pvText.innerHTML = fmtMsg(t, name);
   }
-  function refreshAll() { for (const f of FIELDS) refresh(f.k); autosize(impTa); }
+  function refreshAll() { for (const f of FIELDS) refresh(f.k); autosize(impTa); autosize(crIn); }
 
   function valueOf(k: string, v: any) { return Array.isArray(v) ? v.join(k === 'alternate_greetings' ? '\n\n---\n\n' : ', ') : (v || ''); }
   function syncInputs() { for (const f of FIELDS) (inputs[f.k] as any).value = valueOf(f.k, card[f.k]); refreshAll(); }
@@ -1153,6 +1154,8 @@ export function setup(ctx: Ctx) {
   let ro: any = null;
   try { ro = new ResizeObserver(() => requestAnimationFrame(refreshAll)); ro.observe(root); } catch {}
   crBtn.addEventListener('click', doDraft);
+  crIn.addEventListener('input', () => autosize(crIn));
+  crIn.addEventListener('paste', () => setTimeout(() => autosize(crIn), 0));
   av.addEventListener('click', (e) => { if (e.target === imgClear) return; pickImage(); });
   imgClear.addEventListener('click', (e) => { e.stopPropagation(); clearImage(); setStatus('이미지를 뺐어요.'); });
   // 태그 칩 입력
