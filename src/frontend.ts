@@ -6,6 +6,7 @@
 
 import { quickParse } from './parse';
 import { startChatFix, isChatFixOn, setChatFixOn } from './chatfix';
+import { createMemoryPanel, MEM_CSS } from './memory';
 
 type Ctx = any;
 
@@ -248,12 +249,12 @@ const FIELDS: Array<{ k: string; label: string; ta: boolean; ai: boolean; ph?: s
 export function setup(ctx: Ctx) {
   const doc = document;
   const style = doc.createElement('style');
-  style.textContent = CSS;
+  style.textContent = CSS + MEM_CSS;
   doc.head.appendChild(style);
 
   const card: any = {};
   let image: { b64: string; mime: string; filename: string } | null = null;
-  let mode: 'studio' | 'import' | 'create' | 'edit' = 'studio';
+  let mode: 'studio' | 'import' | 'create' | 'edit' | 'memory' = 'studio';
   let editingId: string | null = null;
   let avatarUrl: string | null = null;
   let reqSeq = 0;
@@ -277,7 +278,8 @@ export function setup(ctx: Ctx) {
   const segStudio = el('button', 'on', '🗂️ 내 캐릭터') as HTMLButtonElement;
   const segImport = el('button', '', '이식') as HTMLButtonElement;
   const segCreate = el('button', '', '제작') as HTMLButtonElement;
-  seg.append(segStudio, segImport, segCreate);
+  const segMem = el('button', '', '🧠 기억') as HTMLButtonElement;
+  seg.append(segStudio, segImport, segCreate, segMem);
 
   // 모드별 상단 영역
   const top = el('div', 'bcm-top');
@@ -411,6 +413,9 @@ export function setup(ctx: Ctx) {
   let lightboxEl: HTMLElement | null = null;
 
   root.append(seg, studioWrap, top, editBar, fieldsCard, saveBar, toast);
+  const mem = createMemoryPanel(doc, (t, x) => send(t, x), (m) => showToast(m));
+  mem.el.style.display = 'none';
+  root.insertBefore(mem.el, toast);
 
   function elLabel(t: string) { const d = el('div', 'bcm-lbl'); d.append(el('span', '', t)); return d; }
 
@@ -607,14 +612,17 @@ export function setup(ctx: Ctx) {
     renderPreview();
   }
 
-  function setMode(m: 'studio' | 'import' | 'create' | 'edit') {
+  function setMode(m: 'studio' | 'import' | 'create' | 'edit' | 'memory') {
     if (editingId && m !== 'edit') { leaveEdit(); resetForm(); }
     mode = m;
     segStudio.className = m === 'studio' || m === 'edit' ? 'on' : '';
     segImport.className = m === 'import' ? 'on' : '';
     segCreate.className = m === 'create' ? 'on' : '';
-    const editor = m !== 'studio';
-    studioWrap.style.display = editor ? 'none' : '';
+    segMem.className = m === 'memory' ? 'on' : '';
+    const editor = m !== 'studio' && m !== 'memory';
+    studioWrap.style.display = m === 'studio' ? '' : 'none';
+    mem.el.style.display = m === 'memory' ? '' : 'none';
+    if (m === 'memory') mem.open();
     top.style.display = m === 'import' || m === 'create' ? '' : 'none';
     impWrap.style.display = m === 'import' ? '' : 'none';
     crWrap.style.display = m === 'create' ? '' : 'none';
@@ -1134,6 +1142,7 @@ export function setup(ctx: Ctx) {
   segStudio.addEventListener('click', () => { if (mode === 'studio' && profId) showList(); setMode('studio'); });
   segImport.addEventListener('click', () => setMode('import'));
   segCreate.addEventListener('click', () => setMode('create'));
+  segMem.addEventListener('click', () => setMode('memory'));
   impBtn.addEventListener('click', doImport);
   quickBtn.addEventListener('click', () => runQuick(true));
   // 붙여넣으면 즉시, 타이핑하면 잠깐 멈췄을 때 자동 분배

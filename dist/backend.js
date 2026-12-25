@@ -74,6 +74,10 @@ function permMsg(err) {
       return "generation(생성) 권한이 필요해요. 확장 설정에서 허용해 주세요.";
     if (m.indexOf("characters") >= 0)
       return "characters(캐릭터) 권한이 필요해요. 확장 설정에서 허용해 주세요.";
+    if (m.indexOf("memories") >= 0)
+      return "memories(기억) 권한이 필요해요. 확장 설정에서 허용해 주세요.";
+    if (m.indexOf("chats") >= 0)
+      return "chats(채팅) 권한이 필요해요. 확장 설정에서 허용해 주세요.";
     return "권한이 필요해요. 확장 설정에서 허용해 주세요.";
   }
   return m || "알 수 없는 오류";
@@ -87,6 +91,108 @@ for (const ev of ["CHAT_SWITCHED", "CHAT_CHANGED", "MESSAGE_SENT", "USER_MESSAGE
     });
   } catch {}
 }
+var notePath = (chatId) => "notes/" + String(chatId).replace(/[^a-zA-Z0-9_-]/g, "") + ".json";
+async function loadNotes(chatId) {
+  try {
+    const j = await spindle.storage.getJson(notePath(chatId), { fallback: null });
+    if (j && Array.isArray(j.notes))
+      return { notes: j.notes, settings: { every: Number(j.settings && j.settings.every) || 1 } };
+  } catch {}
+  return { notes: [], settings: { every: 1 } };
+}
+async function saveNotes(chatId, notes, settings) {
+  const clean = (Array.isArray(notes) ? notes : []).slice(0, 60).map((n) => ({
+    id: String(n.id || Math.random().toString(36).slice(2)),
+    text: String(n.text || "").slice(0, 2000),
+    on: n.on !== false,
+    kind: n.kind === "fix" ? "fix" : "note",
+    created: Number(n.created) || Date.now()
+  })).filter((n) => n.text.trim());
+  const every = [1, 2, 3, 5, 10].includes(Number(settings && settings.every)) ? Number(settings.every) : 1;
+  await spindle.storage.setJson(notePath(chatId), { notes: clean, settings: { every } });
+  return { notes: clean, settings: { every } };
+}
+function buildNoteBlock(notes) {
+  const fixes = notes.filter((n) => n.on && n.kind === "fix");
+  const plain = notes.filter((n) => n.on && n.kind !== "fix");
+  if (!fixes.length && !plain.length)
+    return "";
+  const lines = ["[기억 노트 — 이 이야기에서 지금까지 확정된 사실. 자연스럽게 반영하고, 아래 내용과 어긋나게 서술하지 말 것]"];
+  if (fixes.length) {
+    lines.push("■ 바로잡은 사실 (이전 기억보다 우선)");
+    for (const n of fixes)
+      lines.push("- " + n.text.trim());
+  }
+  if (plain.length) {
+    lines.push("■ 기억해 둘 것");
+    for (const n of plain)
+      lines.push("- " + n.text.trim());
+  }
+  return lines.join(`
+`);
+}
+var s0 = (v) => v == null ? "" : String(v);
+async function safe(f, fb) {
+  try {
+    const v = await f();
+    return { v: v == null ? fb : v };
+  } catch (e) {
+    return { v: fb, err: String(e && e.message || e) };
+  }
+}
+var interceptorOn = false;
+function tryRegisterInterceptor() {
+  if (interceptorOn)
+    return;
+  try {
+    if (spindle.permissions && typeof spindle.permissions.has === "function" && !spindle.permissions.has("interceptor"))
+      return;
+  } catch {}
+  try {
+    spindle.registerInterceptor(async (messages, context) => {
+      try {
+        const chatId = context && context.chatId;
+        if (!chatId || !Array.isArray(messages))
+          return messages;
+        if (context.generationType === "quiet")
+          return messages;
+        const { notes, settings } = await loadNotes(chatId);
+        const block = buildNoteBlock(notes);
+        if (!block)
+          return messages;
+        const userTurns = messages.filter((m) => m && m.role === "user" && m.__isChatHistory).length;
+        const every = Math.max(1, Number(settings.every) || 1);
+        const hasFix = notes.some((n) => n.on && n.kind === "fix");
+        const due = every === 1 || userTurns % every === 0;
+        const text = due ? block : hasFix ? buildNoteBlock(notes.filter((n) => n.kind === "fix")) : "";
+        if (!text)
+          return messages;
+        let idx = -1;
+        for (let i = messages.length - 1;i >= 0; i--) {
+          if (messages[i] && messages[i].role === "user") {
+            idx = i;
+            break;
+          }
+        }
+        if (idx < 0)
+          idx = messages.length;
+        const out = messages.slice();
+        out.splice(idx, 0, { role: "system", content: text });
+        return { messages: out, breakdown: [{ messageIndex: idx, name: "엔키폼 기억 노트" }] };
+      } catch {
+        return messages;
+      }
+    }, 120);
+    interceptorOn = true;
+  } catch {}
+}
+tryRegisterInterceptor();
+try {
+  spindle.permissions.onChanged(({ permission, granted }) => {
+    if (permission === "interceptor" && granted)
+      tryRegisterInterceptor();
+  });
+} catch {}
 function start(_api) {
   const off = spindle.onFrontendMessage(async (payload, userId, fsid) => {
     const reply = (p) => {
@@ -264,6 +370,161 @@ function start(_api) {
         case "delete": {
           const ok = await spindle.characters.delete(String(payload.id || ""), uid);
           reply(ok ? { type: "deleted" } : { type: "error", message: "삭제하지 못했어요." });
+          break;
+        }
+        case "mem_chats": {
+          const r = await spindle.chats.list({ limit: 40, userId: uid });
+          const rows = (r && r.data || []).slice().sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0));
+          const names = {};
+          for (const c of rows) {
+            const cid = c.character_id;
+            if (cid && !(cid in names)) {
+              try {
+                const ch = await spindle.characters.get(cid, uid);
+                names[cid] = ch && ch.name || "";
+              } catch {
+                names[cid] = "";
+              }
+            }
+          }
+          reply({ type: "mem_chats", chats: rows.map((c) => ({ id: c.id, name: c.name || "", character: names[c.character_id] || "", character_id: c.character_id || "", updated_at: c.updated_at || c.created_at || 0 })) });
+          break;
+        }
+        case "mem_load": {
+          const chatId = String(payload.chatId || "");
+          const chat = await spindle.chats.get(chatId, uid);
+          if (!chat) {
+            reply({ type: "error", message: "채팅을 찾지 못했어요." });
+            break;
+          }
+          let charName = "";
+          try {
+            if (chat.character_id) {
+              const ch = await spindle.characters.get(chat.character_id, uid);
+              charName = ch && ch.name || "";
+            }
+          } catch {}
+          const M = spindle.memories;
+          if (!M) {
+            const nn = await loadNotes(chatId);
+            reply({ type: "mem", chat: { id: chat.id, name: chat.name || "", character: charName }, noMem: "memories 권한이 꺼져 있어 자동 기억은 볼 수 없어요. (기억 노트는 쓸 수 있어요)", entities: [], relations: [], arcs: [], cached: null, stats: null, ...nn });
+            break;
+          }
+          const [stats, ents, rels, arcs, cached, chunks] = await Promise.all([
+            safe(() => M.stats.usage(chatId, uid), null),
+            safe(() => M.entities.list(chatId, { activeOnly: false, limit: 300, userId: uid }), []),
+            safe(() => M.relations.list(chatId, uid), []),
+            safe(() => M.consolidations.list(chatId, { userId: uid }), []),
+            safe(() => M.cortex.getCached(chatId), null),
+            safe(() => M.chatMemory.listChunks(chatId, uid), [])
+          ]);
+          const permErr = [stats, ents].map((x) => x.err || "").find((e) => e.indexOf("PERMISSION_DENIED") >= 0);
+          const entities = (ents.v || []).map((e) => ({
+            id: e.id,
+            name: s0(e.name),
+            type: s0(e.entityType || e.type),
+            status: s0(e.status),
+            aliases: e.aliases || [],
+            description: s0(e.description),
+            facts: Array.isArray(e.facts) ? e.facts.map(String) : [],
+            mentions: Number(e.mentionCount) || 0,
+            salience: Number(e.salienceAvg) || 0,
+            lastSeenAt: e.lastSeenAt || e.updatedAt || 0
+          })).sort((a, b) => b.salience - a.salience || b.mentions - a.mentions);
+          const nameOf = {};
+          for (const e of entities)
+            nameOf[e.id] = e.name;
+          const relations = (rels.v || []).map((r) => ({
+            id: r.id,
+            source: nameOf[r.sourceEntityId] || s0(r.sourceName) || "?",
+            target: nameOf[r.targetEntityId] || s0(r.targetName) || "?",
+            type: s0(r.relationType || r.type),
+            label: s0(r.relationLabel || r.label),
+            sentiment: Number(r.sentiment) || 0,
+            strength: Number(r.strength) || 0
+          }));
+          const arcList = (arcs.v || []).map((a) => ({
+            id: a.id,
+            tier: Number(a.tier) || 1,
+            title: s0(a.title),
+            summary: s0(a.summary),
+            range: [a.messageRangeStart, a.messageRangeEnd],
+            created: a.createdAt || 0
+          }));
+          const cv = cached.v;
+          const cachedOut = cv ? {
+            arc: s0(cv.arcContext),
+            memories: (cv.memories || []).slice(0, 12).map((m) => ({ content: s0(m.content), score: Number(m.finalScore) || 0, source: s0(m.source), range: m.messageRange || null, entities: m.entityNames || [] }))
+          } : null;
+          const nn = await loadNotes(chatId);
+          reply({
+            type: "mem",
+            chat: { id: chat.id, name: chat.name || "", character: charName },
+            noMem: permErr ? "memories 권한이 필요해요. 확장 설정에서 허용하면 자동 기억이 보여요. (기억 노트는 지금도 쓸 수 있어요)" : "",
+            stats: stats.v,
+            chunkCount: Array.isArray(chunks.v) ? chunks.v.length : 0,
+            entities,
+            relations,
+            arcs: arcList,
+            cached: cachedOut,
+            ...nn,
+            interceptor: interceptorOn
+          });
+          break;
+        }
+        case "mem_notes_save": {
+          const chatId = String(payload.chatId || "");
+          const chat = await spindle.chats.get(chatId, uid);
+          if (!chat) {
+            reply({ type: "error", message: "채팅을 찾지 못했어요." });
+            break;
+          }
+          const r = await saveNotes(chatId, payload.notes, payload.settings);
+          reply({ type: "mem_notes", ...r, preview: buildNoteBlock(r.notes) });
+          break;
+        }
+        case "mem_fact_add": {
+          const facts = (Array.isArray(payload.facts) ? payload.facts : [payload.facts]).map((x) => String(x || "").trim()).filter(Boolean);
+          if (!facts.length) {
+            reply({ type: "error", message: "추가할 내용이 비었어요." });
+            break;
+          }
+          await spindle.memories.entities.addFacts(String(payload.entityId || ""), facts, uid);
+          try {
+            await spindle.memories.cortex.invalidateCache(String(payload.chatId || ""));
+          } catch {}
+          reply({ type: "mem_ok" });
+          break;
+        }
+        case "mem_status": {
+          const st = String(payload.status || "");
+          if (!["active", "inactive", "deceased", "destroyed", "unknown"].includes(st)) {
+            reply({ type: "error", message: "알 수 없는 상태예요." });
+            break;
+          }
+          await spindle.memories.entities.updateStatus(String(payload.entityId || ""), { status: st }, uid);
+          reply({ type: "mem_ok" });
+          break;
+        }
+        case "mem_entity_add": {
+          const chatId = String(payload.chatId || "");
+          const name = String(payload.name || "").trim();
+          if (!name) {
+            reply({ type: "error", message: "이름을 적어 주세요." });
+            break;
+          }
+          const types = ["character", "location", "item", "faction", "concept", "event"];
+          const e = await spindle.memories.entities.upsert(chatId, { name, type: types.includes(payload.etype) ? payload.etype : "character", confidence: 0.9 }, { userId: uid });
+          const facts = String(payload.facts || "").split(`
+`).map((x) => x.trim()).filter(Boolean);
+          if (e && e.id && facts.length)
+            await spindle.memories.entities.addFacts(e.id, facts, uid);
+          reply({ type: "mem_ok" });
+          break;
+        }
+        case "mem_consolidate": {
+          await spindle.memories.consolidations.run(String(payload.chatId || ""), uid);
+          reply({ type: "mem_ok" });
           break;
         }
         default:
