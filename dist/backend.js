@@ -30,6 +30,7 @@ function b64ToBytes(b64) {
     u[i] = bin.charCodeAt(i);
   return u;
 }
+var EXT_KEY = "lv_botcard_maker";
 var CARD_KEYS = ["name", "description", "personality", "scenario", "first_mes", "mes_example", "tags", "alternate_greetings", "creator_notes"];
 function normalizeCard(raw) {
   const c = {};
@@ -199,7 +200,9 @@ function start(_api) {
             tags: Array.isArray(c.tags) ? c.tags.slice(0, 6) : [],
             blurb: String(c.creator_notes || c.description || "").replace(/\s+/g, " ").slice(0, 90),
             updated_at: c.updated_at || 0,
-            created_at: c.created_at || 0
+            created_at: c.created_at || 0,
+            creator: c.creator || "",
+            fav: !!(c.extensions && c.extensions[EXT_KEY] && c.extensions[EXT_KEY].fav)
           }));
           reply({ type: "list", items });
           break;
@@ -248,6 +251,14 @@ function start(_api) {
             }
           }
           reply({ type: "updated", id: c.id, name: c.name });
+          break;
+        }
+        case "fav": {
+          const id = String(payload.id || "");
+          const cur = await spindle.characters.get(id, uid);
+          const prev = cur && cur.extensions && cur.extensions[EXT_KEY] || {};
+          await spindle.characters.update(id, { extensions: { [EXT_KEY]: { ...prev, fav: !!payload.fav } } }, uid);
+          reply({ type: "fav", id, fav: !!payload.fav });
           break;
         }
         case "delete": {

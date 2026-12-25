@@ -103,6 +103,109 @@ const CSS = `
 .bcm-lb{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
 .bcm-lb img{max-width:100%;max-height:100%;border-radius:12px;object-fit:contain}
 .bcm-seg button{font-size:13.5px}
+.bcm{--tpf:color-mix(in srgb,var(--lumiverse-text,#e7e9ee) 8%,transparent);--tpf2:color-mix(in srgb,var(--lumiverse-text,#e7e9ee) 13%,transparent);--tpg:#1fb36b;--tpgt:#05351d;--tpm:var(--lumiverse-text-muted,#9aa3ae);--tpb:var(--lumiverse-border,#333a47)}
+.tp-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.tp-chips::-webkit-scrollbar{display:none}
+.tp-chip{flex:none;border:1px solid var(--tpb);background:transparent;color:var(--lumiverse-text,#e7e9ee);font:inherit;font-size:12.5px;font-weight:600;border-radius:999px;padding:6px 13px;cursor:pointer;white-space:nowrap}
+.tp-chip.on{background:var(--tpg);border-color:var(--tpg);color:#fff}
+.bcm-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:18px 10px}
+.tc{display:flex;flex-direction:column;gap:3px;text-align:left;border:0;background:transparent;color:inherit;font:inherit;padding:0;cursor:pointer;min-width:0}
+.tc-img{position:relative;aspect-ratio:3/4;width:100%;border-radius:12px;overflow:hidden;background:var(--tpf);margin-bottom:5px}
+.tc-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .25s}
+.tc:hover .tc-img img{transform:scale(1.03)}
+.tc-fav{position:absolute;top:7px;left:7px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.5);color:#ff6b8a;font-size:13px;display:flex;align-items:center;justify-content:center}
+.tc-name{font-weight:800;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc-blurb{font-size:12px;line-height:1.45;color:var(--tpm);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tc-newimg{border:2px dashed var(--tpb);background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:800;color:var(--tpm)}
+.tp-handle{display:inline-block;width:fit-content;font-size:12px;font-weight:700;color:#9b7cf6;background:color-mix(in srgb,#9b7cf6 15%,transparent);border-radius:6px;padding:2px 7px;margin-top:3px}
+.tp-handle.sm{font-size:11px;padding:1px 6px}
+.tp{position:relative;margin:-12px -12px 0}
+.tp-main{display:flex;flex-direction:column}
+.tp-hero{position:relative;width:100%;aspect-ratio:1/1;max-height:72vh;overflow:hidden;background:var(--tpf);cursor:zoom-in}
+.tp-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tp-hero .bcm-ph{font-size:80px}
+.tp-ics{position:absolute;top:12px;right:12px;display:flex;gap:8px;z-index:2}
+.tp-ic{width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.42);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.tp-stats{position:absolute;right:12px;bottom:12px;display:flex;gap:14px;align-items:center;background:rgba(0,0,0,.5);color:#fff;border-radius:999px;padding:8px 15px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:2}
+.tp-stat{display:inline-flex;align-items:center;gap:5px;font-size:13.5px}
+.tp-stat b{font-weight:700}
+.tp-menu{position:absolute;top:62px;right:12px;z-index:5;min-width:200px;background:var(--lumiverse-surface,#1c2029);border:1px solid var(--tpb);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:6px;display:flex;flex-direction:column;cursor:default}
+.tp-menu button{border:0;background:transparent;color:var(--lumiverse-text,#e7e9ee);font:inherit;font-size:13.5px;text-align:left;padding:10px 12px;border-radius:8px;cursor:pointer}
+.tp-menu button:hover{background:var(--tpf)}
+.tp-menu .danger{color:#ef6b7d}.tp-menu .danger.armed{background:#ef6b7d;color:#fff}
+.tp-info{padding:18px 16px 4px;display:flex;flex-direction:column}
+.tp-titlerow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.tp-name{margin:0;font-size:26px;font-weight:900;line-height:1.25;word-break:keep-all}
+.tp-creator{display:flex;align-items:center;gap:9px;flex:none}
+.tp-cav{width:44px;height:44px;border-radius:50%;background:var(--tpf2);display:flex;align-items:center;justify-content:center;font-weight:800}
+.tp-ctext{display:flex;flex-direction:column;align-items:flex-start}
+.tp-cname{font-size:14px;font-weight:700}
+.tp-h{margin:22px 0 8px;font-size:17px;font-weight:800}
+.tp-intro{font-size:14.5px;line-height:1.65;color:color-mix(in srgb,var(--lumiverse-text,#e7e9ee) 82%,transparent);white-space:pre-wrap;word-break:break-word}
+.tp.wide .tp-intro{margin-top:10px}
+.tp-galhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.tp-galcnt{font-weight:700;font-size:14px}
+.tp-link{border:0;background:transparent;color:var(--tpm);font:inherit;font-size:13.5px;display:inline-flex;align-items:center;gap:2px;cursor:pointer;padding:0}
+.tp-galbig{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;cursor:zoom-in;display:block}
+.tp-thumbs{display:flex;gap:6px;overflow-x:auto}
+.tp-thumbs img{width:56px;height:56px;object-fit:cover;border-radius:8px;flex:none;cursor:zoom-in}
+.tp-label{font-size:12.5px;color:var(--tpm);margin:18px 0 7px}
+.tp-pills{display:flex;flex-wrap:wrap;gap:7px;margin-top:18px}
+.tp-label + .tp-pills{margin-top:0}
+.tp-pill{font-size:13.5px;font-weight:600;padding:7px 15px;border-radius:999px;background:var(--tpf2)}
+.tp-dates{margin:18px 16px 0;background:var(--tpf);border-radius:10px;padding:12px 14px;font-size:13.5px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.tp-dates .k{color:var(--tpm)}
+.tp-dates .sep{width:1px;height:12px;background:var(--tpb);margin:0 8px}
+.tp-tabs{display:flex;gap:4px;margin:22px 16px 0;border-bottom:1px solid var(--tpb)}
+.tp-tabs button{border:0;background:transparent;color:var(--tpm);font:inherit;font-size:15.5px;font-weight:700;padding:10px 12px 11px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tp-tabs button.on{color:var(--lumiverse-text,#e7e9ee);border-bottom-color:var(--tpg)}
+.tp-panels{padding:4px 16px 20px}
+.tp-guide{background:var(--tpf);border-radius:14px;padding:4px 14px 14px}
+.tp-subtabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--tpb);margin-bottom:12px;scrollbar-width:none}
+.tp-subtabs button{flex:none;border:0;background:transparent;color:var(--tpm);font:inherit;font-weight:800;font-size:14px;padding:11px 10px 9px;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer}
+.tp-subtabs button.on{color:var(--lumiverse-text,#e7e9ee);border-bottom-color:var(--lumiverse-text,#e7e9ee)}
+.tp-gtext{font-size:14px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
+.tp-gtext.clamp{display:-webkit-box;-webkit-line-clamp:10;-webkit-box-orient:vertical;overflow:hidden}
+.tp-expand{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;margin-top:10px;border:0;background:transparent;color:var(--tpm);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.tp-ghead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tp-note{font-size:12px;color:var(--tpm);margin-top:10px}
+.tp-empty{padding:26px 0;text-align:center;color:var(--tpm);font-size:13.5px}
+.tp-newrow{width:100%;margin:12px 0 4px;border:1px dashed var(--tpb);background:transparent;color:var(--lumiverse-text,#e7e9ee);font:inherit;font-weight:700;font-size:14px;border-radius:10px;padding:11px;cursor:pointer}
+.tp-bar{position:sticky;bottom:0;z-index:4;display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--lumiverse-bg,#12151c);border-top:1px solid var(--tpb)}
+.tp-favbox{flex:none;width:64px;height:56px;border:1px solid var(--tpb);border-radius:12px;background:transparent;color:var(--lumiverse-text,#e7e9ee);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:inherit;font-size:11.5px;cursor:pointer}
+.tp-favbox .ic{display:flex}
+.tp-favbox.on,.tp-fav.on{color:#ff5c7c}
+.tp-cta{flex:1;height:56px;border:0;border-radius:12px;background:var(--tpg);color:var(--tpgt);font:inherit;font-size:17px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.tp-cta:active{filter:brightness(.95)}
+.tp-cta:disabled{opacity:.7}
+.bcm-sheetbg{position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.bcm.tp-sheet{width:min(520px,100%);max-width:none;margin:0;background:var(--lumiverse-surface,#1c2029);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+.tp-sheettitle{font-weight:800;font-size:16px;margin:0 2px 4px}
+.tp-opt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:1px solid var(--tpb);background:var(--lumiverse-bg,#12151c);color:inherit;font:inherit;border-radius:12px;padding:12px 14px;cursor:pointer}
+.tp-opt b{font-size:15px}.tp-opt span{font-size:12.5px;color:var(--tpm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.tp-cancel{border:0;background:transparent;color:var(--tpm);font:inherit;font-weight:700;padding:10px;cursor:pointer}
+.bcm-lbgrid{align-items:flex-start;overflow:auto}
+.bcm-lbgrid .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;width:min(900px,100%);margin:auto}
+.bcm-lbgrid .grid img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;cursor:zoom-in}
+.bcm-pop{position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.55);overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:28px 16px}
+.bcm.tpwrap{max-width:920px;width:100%;margin:0 auto;background:var(--lumiverse-bg,#12151c);border:1px solid var(--tpb);border-radius:18px;padding:18px 28px 28px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.tp.wide{margin:0}
+.tp-topbar{display:flex;align-items:center;gap:6px;margin-bottom:14px}
+.tp-plain{border:0;background:transparent;color:var(--lumiverse-text,#e7e9ee);width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.tp-plain:hover{background:var(--tpf)}
+.tp-topname{font-size:20px;font-weight:900}
+.tp.wide .tp-main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:26px;align-items:stretch}
+.tp.wide .tp-hero{border-radius:14px}
+.tp.wide .tp-gal{margin-top:12px;padding-top:10px;border-top:1px solid var(--tpb)}
+.tp.wide .tp-info{padding:0}
+.tp.wide .tp-name{font-size:22px}
+.tp-menuwrap{position:relative}
+.tp-acts{display:flex;gap:2px}
+.tp-menuwrap .tp-menu{top:44px;right:0}
+.tp-grow{flex:1;min-height:16px}
+.tp.wide .tp-cta{flex:none;height:48px;font-size:15px}
+.tp.wide .tp-dates,.tp.wide .tp-tabs{margin-left:0;margin-right:0}
+.tp.wide .tp-panels{padding-left:0;padding-right:0}
 .bcm-btn2{display:flex;gap:8px}.bcm-btn2 .bcm-btn{flex:1;font-size:14px;width:auto}
 .bcm input:focus,.bcm textarea:focus{outline:none;border-color:var(--lumiverse-primary,#7c6cf0)}
 .bcm-field{margin-bottom:11px}
@@ -286,8 +389,9 @@ export function setup(ctx: Ctx) {
   const reloadBtn = el('button', 'bcm-copy bcm-reload', '↻') as HTMLButtonElement; reloadBtn.title = '새로고침';
   lhead.append(search, sortSel, reloadBtn);
   const lcount = el('div', 'bcm-hint', '');
+  const lchips = el('div', 'tp-chips');
   const grid = el('div', 'bcm-grid');
-  listView.append(lhead, lcount, grid);
+  listView.append(lhead, lchips, lcount, grid);
   const profView = el('div'); profView.style.display = 'none';
   studioWrap.append(listView, profView);
   const editBar = el('div', 'bcm-editbar'); editBar.style.display = 'none';
@@ -557,166 +661,406 @@ export function setup(ctx: Ctx) {
     listItems = r.items || []; listLoaded = true; listStale = false;
     renderGrid();
   }
+  let filt = 'all';
+  function renderChipsRow() {
+    lchips.innerHTML = '';
+    const counts = new Map<string, number>();
+    for (const c of listItems) for (const t of (c.tags || [])) counts.set(t, (counts.get(t) || 0) + 1);
+    const top = [...counts.entries()].sort((x, y) => y[1] - x[1]).slice(0, 10).map((e) => e[0]);
+    const favN = listItems.filter((c) => c.fav).length;
+    const defs: Array<[string, string]> = [['all', '전체']];
+    if (favN) defs.push(['fav', '♥ 찜 ' + favN]);
+    for (const t of top) defs.push(['t:' + t, t]);
+    if (!defs.some((d) => d[0] === filt)) filt = 'all';
+    for (const [k, lab] of defs) {
+      const b = el('button', 'tp-chip' + (k === filt ? ' on' : ''), lab) as HTMLButtonElement;
+      b.addEventListener('click', () => { filt = k; renderGrid(); });
+      lchips.append(b);
+    }
+  }
   function renderGrid() {
+    renderChipsRow();
     const q = search.value.trim().toLowerCase();
-    const items = listItems.filter((c) => !q || String(c.name).toLowerCase().includes(q) || (c.tags || []).some((t: string) => String(t).toLowerCase().includes(q)));
+    const items = listItems.filter((c) => {
+      if (filt === 'fav' && !c.fav) return false;
+      if (filt.startsWith('t:') && !(c.tags || []).includes(filt.slice(2))) return false;
+      return !q || String(c.name).toLowerCase().includes(q) || (c.tags || []).some((t: string) => String(t).toLowerCase().includes(q));
+    });
     const so = sortSel.value;
     items.sort((a, b) => so === 'name' ? String(a.name).localeCompare(String(b.name), 'ko') : so === 'new' ? b.created_at - a.created_at : b.updated_at - a.updated_at);
     lcount.className = 'bcm-hint';
-    lcount.textContent = q ? '검색 결과 ' + items.length + '명 / 전체 ' + listItems.length + '명' : '캐릭터 ' + listItems.length + '명';
+    lcount.textContent = (q || filt !== 'all') ? items.length + '명 / 전체 ' + listItems.length + '명' : '캐릭터 ' + listItems.length + '명';
     grid.innerHTML = '';
-    if (!q) {
-      const nc = el('button', 'bcm-cc bcm-new');
-      nc.innerHTML = '<div class="bcm-newin"><div style="font-size:30px;line-height:1">＋</div><div>새 캐릭터</div></div>';
+    if (!q && filt === 'all') {
+      const nc = el('button', 'tc tc-new');
+      nc.innerHTML = '<div class="tc-img tc-newimg"><div style="font-size:30px;line-height:1">＋</div><div>새 캐릭터</div></div>';
       nc.addEventListener('click', () => { resetForm(); setMode('create'); });
       grid.append(nc);
     }
     for (const c of items) {
-      const cc = el('button', 'bcm-cc');
-      const pic = picture(imgUrl(c, 'sm'), c.name, 'bcm-ccimg');
-      pic.append(el('div', 'bcm-ccname', c.name));
-      const meta = el('div', 'bcm-ccmeta');
-      if ((c.tags || []).length) { const tg = el('div', 'bcm-cctags'); for (const t of c.tags.slice(0, 2)) tg.append(el('span', '', '#' + t)); meta.append(tg); }
-      meta.append(el('div', 'bcm-ccblurb', c.blurb || ' '));
-      cc.append(pic, meta);
+      const cc = el('button', 'tc');
+      const pic = picture(imgUrl(c, 'sm'), c.name, 'tc-img');
+      if (c.fav) pic.append(el('span', 'tc-fav', '♥'));
+      cc.append(pic, el('div', 'tc-name', c.name));
+      if (c.blurb) cc.append(el('div', 'tc-blurb', c.blurb));
+      if (c.creator) cc.append(el('span', 'tp-handle sm', '@' + c.creator));
       cc.addEventListener('click', () => openProfile(c.id));
       grid.append(cc);
     }
-    if (!items.length && q) grid.append(el('div', 'bcm-hint', '검색 결과가 없어요.'));
+    if (!items.length) grid.append(el('div', 'bcm-hint', q ? '검색 결과가 없어요.' : '해당하는 캐릭터가 없어요.'));
   }
   function showList() {
-    profId = null; profData = null; closeLightbox();
+    profId = null; profData = null; closeLightbox(); closePop();
     profView.style.display = 'none'; listView.style.display = '';
     if (listStale || !listLoaded) loadList();
   }
 
-  // 프로필
+  // 프로필 (티팟 스타일)
   let gIdx = 0;
+  const SVG = {
+    share: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>',
+    more: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+    close: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-9.2-9A5.2 5.2 0 0 1 12 6a5.2 5.2 0 0 1 9.2 5c-2.2 4.6-9.2 9-9.2 9z"/></svg>',
+    heartOn: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-9.2-9A5.2 5.2 0 0 1 12 6a5.2 5.2 0 0 1 9.2 5c-2.2 4.6-9.2 9-9.2 9z"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.4 7.6L3 21l1.5-5.2A8.5 8.5 0 1 1 21 12z"/><path d="M12 8.5v7M8.5 12h7"/></svg>',
+    image: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>',
+    greet: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M15 2v3"/></svg>',
+    back: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+    down: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg>',
+  };
+  const isWide = () => (window.innerWidth || 0) >= 900;
+  let popEl: HTMLElement | null = null;
+  let sheetEl: HTMLElement | null = null;
+  function closePop() { try { popEl && popEl.remove(); } catch {} popEl = null; closeSheet(); }
+  function closeSheet() { try { sheetEl && sheetEl.remove(); } catch {} sheetEl = null; }
+  function profHost(): HTMLElement {
+    if (isWide()) {
+      if (!popEl) {
+        popEl = el('div', 'bcm-pop');
+        const inner = el('div', 'bcm tpwrap');
+        popEl.append(inner);
+        popEl.addEventListener('click', (e) => { if (e.target === popEl) showList(); });
+        doc.body.appendChild(popEl);
+      }
+      listView.style.display = ''; profView.style.display = 'none';
+      return popEl.firstChild as HTMLElement;
+    }
+    if (popEl) closePop();
+    listView.style.display = 'none'; profView.style.display = '';
+    return profView;
+  }
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (sheetEl) closeSheet(); else if (lightboxEl) closeLightbox(); else if (popEl) showList(); } };
+  doc.addEventListener('keydown', onKey);
+
+  function iconBtn(svg: string, title: string, cls = 'tp-ic'): HTMLButtonElement {
+    const b = el('button', cls) as HTMLButtonElement; b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.innerHTML = svg; return b;
+  }
+  function fmtDate(sec: number) { if (!sec) return '-'; const t = new Date(sec * 1000); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
+  function short(n: number) { return n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(n); }
+
   async function openProfile(id: string) {
     profId = id; gIdx = 0;
     setMode('studio');
-    listView.style.display = 'none'; profView.style.display = '';
-    profView.innerHTML = '<div class="bcm-hint" style="padding:36px 0;text-align:center"><span class="bcm-sp"></span>불러오는 중…</div>';
-    try { root.scrollIntoView({ block: 'start' }); } catch {}
+    const host = profHost();
+    host.innerHTML = '<div class="bcm-hint" style="padding:48px 0;text-align:center"><span class="bcm-sp"></span>불러오는 중…</div>';
+    if (!popEl) { try { root.scrollIntoView({ block: 'start' }); } catch {} }
     const r = await send('get', { id });
     if (profId !== id) return;
     if (r.type !== 'character') {
-      profView.innerHTML = '';
+      const h = profHost(); h.innerHTML = '';
       const back = el('button', 'bcm-copy', '← 목록') as HTMLButtonElement; back.addEventListener('click', showList);
-      profView.append(back, el('div', 'bcm-status err', r.message || '불러오기 실패'));
+      h.append(back, el('div', 'bcm-status err', r.message || '불러오기 실패'));
       return;
     }
     profData = r; renderProfile();
   }
+
+  async function toggleFav(btns: HTMLElement[]) {
+    const c = profData && profData.character; if (!c) return;
+    const now = !(c.extensions && c.extensions.lv_botcard_maker && c.extensions.lv_botcard_maker.fav);
+    c.extensions = { ...(c.extensions || {}), lv_botcard_maker: { ...((c.extensions || {}).lv_botcard_maker || {}), fav: now } };
+    paintFav(btns, now);
+    const r = await send('fav', { id: c.id, fav: now });
+    if (r.type !== 'fav') { c.extensions.lv_botcard_maker.fav = !now; paintFav(btns, !now); showToast(r.message || '찜하지 못했어요'); return; }
+    const it = listItems.find((x) => x.id === c.id); if (it) { it.fav = now; renderGrid(); }
+    showToast(now ? '♥ 찜했어요' : '찜을 해제했어요');
+  }
+  function paintFav(btns: HTMLElement[], on: boolean) {
+    for (const b of btns) {
+      b.classList.toggle('on', on);
+      const ic = b.querySelector('.ic'); if (ic) ic.innerHTML = on ? SVG.heartOn : SVG.heart; else b.innerHTML = on ? SVG.heartOn : SVG.heart;
+    }
+  }
+
   function renderProfile() {
+    const host = profHost();
     const c = profData.character; const chats: any[] = profData.chats || []; const gal: any[] = profData.gallery || [];
     const greets: string[] = [String(c.first_mes || ''), ...((c.alternate_greetings || []).map(String))];
     if (gIdx >= greets.length) gIdx = 0;
-    profView.innerHTML = '';
+    const wide = !!popEl;
+    const fav = !!(c.extensions && c.extensions.lv_botcard_maker && c.extensions.lv_botcard_maker.fav);
+    const favBtns: HTMLElement[] = [];
+    const intro = String(c.creator_notes || '').trim() || String(c.description || '').trim().split('\n').slice(0, 2).join('\n');
+    host.innerHTML = '';
+    const tp = el('div', 'tp' + (wide ? ' wide' : ''));
+    host.append(tp);
 
-    const bar = el('div', 'bcm-pbar');
-    const back = el('button', 'bcm-copy', '← 목록') as HTMLButtonElement; back.addEventListener('click', showList);
-    bar.append(back); profView.append(bar);
-
-    const hero = picture(imgUrl(c, 'lg'), c.name, 'bcm-hero');
-    const ov = el('div', 'bcm-heroov');
-    ov.append(el('div', 'bcm-heroname', c.name));
-    if (c.creator) ov.append(el('div', 'bcm-herosub', 'by ' + c.creator));
-    hero.append(ov);
-    hero.addEventListener('click', () => lightbox(imgUrl(c)));
-    profView.append(hero);
-
-    if ((c.tags || []).length) { const tg = el('div', 'bcm-ptags'); for (const t of c.tags) tg.append(el('span', 'bcm-chiptag', '#' + t)); profView.append(tg); }
-    profView.append(el('div', 'bcm-pmeta', '💬 채팅 ' + (profData.chatTotal || 0) + '개' + (c.updated_at ? ' · ✏️ ' + ago(c.updated_at) + ' 수정' : '')));
-
-    const acts = el('div', 'bcm-pacts');
-    const neu = el('button', 'bcm-btn ' + (chats.length ? 'sec' : 'pri'), '') as HTMLButtonElement;
-    const setNeuLabel = () => { neu.textContent = greets.length > 1 ? '＋ 새 대화 (인사말 ' + (gIdx + 1) + ')' : '＋ 새 대화'; };
-    setNeuLabel();
-    if (chats.length) {
-      const cont = el('button', 'bcm-btn pri', '💬 이어서 대화') as HTMLButtonElement;
-      cont.addEventListener('click', () => go('/chat/' + chats[0].id));
-      acts.append(cont);
-    }
-    neu.addEventListener('click', () => newChat(c.id, gIdx, neu));
-    const ed = el('button', 'bcm-btn sec', '✏️ 수정') as HTMLButtonElement; ed.addEventListener('click', startEdit);
-    acts.append(neu, ed); profView.append(acts);
-
-    const section = (icon: string, title: string, body: string) => {
-      if (!body || !body.trim()) return;
-      const s = el('div', 'bcm-card bcm-psec');
-      s.append(el('div', 'bcm-sect', icon + ' ' + title));
-      const b = el('div', 'bcm-ptext clamp'); b.textContent = body.trim();
-      const more = el('button', 'bcm-more', '더보기') as HTMLButtonElement;
-      more.addEventListener('click', () => { b.classList.toggle('clamp'); more.textContent = b.classList.contains('clamp') ? '더보기' : '접기'; });
-      s.append(b, more); profView.append(s);
-      requestAnimationFrame(() => { if (b.scrollHeight <= b.clientHeight + 4) more.remove(); });
-    };
-    section('📣', '소개', c.creator_notes);
-    section('📝', '캐릭터 설명', c.description);
-    section('💭', '성격 · 말투', c.personality);
-    section('🌍', '세계관 · 상황', c.scenario);
-
-    if (greets.some((g) => g.trim())) {
-      const s = el('div', 'bcm-card bcm-psec');
-      const h = el('div', 'bcm-sech'); h.append(el('span', 'bcm-sect', '💬 첫 메시지'));
-      const bub = el('div', 'bcm-prev bcm-prev0');
-      const pa = el('div', 'pa'); const im = el('img') as HTMLImageElement; im.src = imgUrl(c, 'sm'); im.alt = ''; im.addEventListener('error', () => { pa.textContent = String(c.name).slice(0, 1); });
-      pa.append(im);
-      const pb = el('div', 'pb'); const pn = el('div', 'pn', c.name); const pt = el('div', 'pt');
-      pb.append(pn, pt); bub.append(pa, pb);
-      const draw = () => { const g = greets[gIdx] || ''; pt.innerHTML = g.trim() ? fmtMsg(g, c.name) : '<span style="opacity:.6">(이 인사말은 비어 있어요)</span>'; };
-      if (greets.length > 1) {
-        const sw = el('span', 'bcm-row bcm-gsw');
-        const prev = el('button', 'bcm-copy', '◀') as HTMLButtonElement; const nxt = el('button', 'bcm-copy', '▶') as HTMLButtonElement;
-        const lab = el('span', 'bcm-cnt', '');
-        const upd = () => { lab.textContent = (gIdx + 1) + ' / ' + greets.length; draw(); setNeuLabel(); };
-        prev.addEventListener('click', () => { gIdx = (gIdx - 1 + greets.length) % greets.length; upd(); });
-        nxt.addEventListener('click', () => { gIdx = (gIdx + 1) % greets.length; upd(); });
-        sw.append(prev, lab, nxt); h.append(sw); upd();
-      } else draw();
-      s.append(h, bub); profView.append(s);
+    // 넓은 화면: 상단 ← 이름 바
+    if (wide) {
+      const tb = el('div', 'tp-topbar');
+      const bk = iconBtn(SVG.back, '목록으로', 'tp-plain'); bk.addEventListener('click', showList);
+      tb.append(bk, el('span', 'tp-topname', c.name));
+      tp.append(tb);
     }
 
-    if (gal.length) {
-      const s = el('div', 'bcm-card bcm-psec');
-      s.append(el('div', 'bcm-sect', '🖼️ 갤러리 (' + gal.length + ')'));
-      const strip = el('div', 'bcm-gal');
-      for (const g of gal) {
-        const t = el('img') as HTMLImageElement; t.loading = 'lazy'; t.alt = g.caption || ''; t.src = API + '/images/' + g.image_id + '?size=sm';
-        t.addEventListener('click', () => lightbox(API + '/images/' + g.image_id));
-        t.addEventListener('error', () => t.remove());
-        strip.append(t);
-      }
-      s.append(strip); profView.append(s);
-    }
+    const main = el('div', 'tp-main');
+    const media = el('div', 'tp-media');
+    const info = el('div', 'tp-info');
+    main.append(media, info); tp.append(main);
 
-    if (chats.length) {
-      const s = el('div', 'bcm-card bcm-psec');
-      s.append(el('div', 'bcm-sect', '🕘 최근 대화'));
-      for (const ch of chats) {
-        const row = el('button', 'bcm-chatrow');
-        row.append(el('span', 'nm', ch.name || '(이름 없는 대화)'), el('span', 'tm', ago(ch.updated_at)));
-        row.addEventListener('click', () => go('/chat/' + ch.id));
-        s.append(row);
-      }
-      profView.append(s);
-    }
+    // 히어로 이미지
+    const hero = picture(imgUrl(c, 'lg'), c.name, 'tp-hero');
+    hero.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button,.tp-menu')) return; lightbox(imgUrl(c)); });
+    const stats = el('div', 'tp-stats');
+    const stat = (svg: string, n: number, t: string) => { const s = el('span', 'tp-stat'); s.title = t; s.innerHTML = svg + '<b>' + short(n) + '</b>'; stats.append(s); };
+    stat(SVG.chat, profData.chatTotal || 0, '대화');
+    stat(SVG.greet, greets.filter((g) => g.trim()).length, '인사말');
+    stat(SVG.image, gal.length, '갤러리');
+    hero.append(stats);
 
-    const del = el('button', 'bcm-danger', '🗑️ 캐릭터 삭제') as HTMLButtonElement;
+    // 더보기 메뉴 (수정 / 삭제)
+    const menu = el('div', 'tp-menu'); menu.style.display = 'none';
+    const mEdit = el('button', '', '✏️ 캐릭터 수정') as HTMLButtonElement; mEdit.addEventListener('click', () => { closePop(); startEdit(); });
+    const mJson = el('button', '', '📋 봇카드 JSON 복사') as HTMLButtonElement; mJson.addEventListener('click', () => { menu.style.display = 'none'; copyCharJson(c); });
+    const mDel = el('button', 'danger', '🗑️ 캐릭터 삭제') as HTMLButtonElement;
     let armT: any = null;
-    del.addEventListener('click', async () => {
-      if (!del.classList.contains('armed')) {
-        del.classList.add('armed'); del.textContent = '정말 삭제할까요? 한 번 더 누르면 삭제돼요';
-        armT = setTimeout(() => { del.classList.remove('armed'); del.textContent = '🗑️ 캐릭터 삭제'; }, 4000);
-        return;
-      }
-      clearTimeout(armT); del.disabled = true; del.innerHTML = '<span class="bcm-sp"></span>삭제 중…';
+    mDel.addEventListener('click', async () => {
+      if (!mDel.classList.contains('armed')) { mDel.classList.add('armed'); mDel.textContent = '한 번 더 누르면 삭제돼요'; armT = setTimeout(() => { mDel.classList.remove('armed'); mDel.textContent = '🗑️ 캐릭터 삭제'; }, 4000); return; }
+      clearTimeout(armT); mDel.disabled = true; mDel.innerHTML = '<span class="bcm-sp"></span>삭제 중…';
       const r = await send('delete', { id: c.id });
       if (r.type === 'deleted') { listStale = true; showList(); showToast('"' + c.name + '" 삭제했어요.'); }
-      else { del.disabled = false; del.textContent = '🗑️ 캐릭터 삭제'; showToast(r.message || '삭제 실패'); }
+      else { mDel.disabled = false; mDel.textContent = '🗑️ 캐릭터 삭제'; showToast(r.message || '삭제 실패'); }
     });
-    profView.append(del);
+    menu.append(mEdit, mJson, mDel);
+    const toggleMenu = (e: Event) => { e.stopPropagation(); menu.style.display = menu.style.display === 'none' ? '' : 'none'; };
+    tp.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('.tp-menu,.tp-morebtn')) menu.style.display = 'none'; });
+
+    if (!wide) {
+      const ics = el('div', 'tp-ics');
+      const mb = iconBtn(SVG.more, '더보기', 'tp-ic tp-morebtn'); mb.addEventListener('click', toggleMenu);
+      const sb = iconBtn(SVG.share, '봇카드 JSON 복사'); sb.addEventListener('click', (e) => { e.stopPropagation(); copyCharJson(c); });
+      const xb = iconBtn(SVG.close, '닫기'); xb.addEventListener('click', (e) => { e.stopPropagation(); showList(); });
+      ics.append(mb, sb, xb);
+      hero.append(ics, menu);
+    }
+    media.append(hero);
+
+    // 이름 + 제작자
+    const titleRow = el('div', 'tp-titlerow');
+    const nm = el('h2', 'tp-name', c.name);
+    titleRow.append(nm);
+    if (wide) {
+      const acts = el('div', 'tp-acts');
+      const sb = iconBtn(SVG.share, '봇카드 JSON 복사', 'tp-plain'); sb.addEventListener('click', () => copyCharJson(c));
+      const mb = iconBtn(SVG.more, '더보기', 'tp-plain tp-morebtn'); mb.addEventListener('click', toggleMenu);
+      const fb = iconBtn(fav ? SVG.heartOn : SVG.heart, '찜', 'tp-plain tp-fav' + (fav ? ' on' : '')); fb.addEventListener('click', () => toggleFav(favBtns)); favBtns.push(fb);
+      acts.append(sb, mb, fb);
+      const mwrap = el('div', 'tp-menuwrap'); mwrap.append(acts, menu);
+      titleRow.append(mwrap);
+    } else if (c.creator) {
+      const cr = el('div', 'tp-creator');
+      cr.append(el('div', 'tp-cav', String(c.creator).slice(0, 1)));
+      const ct = el('div', 'tp-ctext'); ct.append(el('div', 'tp-cname', c.creator), el('span', 'tp-handle', '@' + c.creator));
+      cr.append(ct); titleRow.append(cr);
+    }
+    info.append(titleRow);
+    if (wide && c.creator) info.append(el('span', 'tp-handle', '@' + c.creator));
+
+    // 소개
+    if (intro) {
+      if (!wide) info.append(el('h3', 'tp-h', '소개'));
+      info.append(el('div', 'tp-intro', intro));
+    }
+
+    // 갤러리
+    if (gal.length) {
+      const g = el('div', 'tp-gal');
+      const head = el('div', 'tp-galhead');
+      head.append(el('span', 'tp-galcnt', (wide ? '갤러리 ' : '') + gal.length + '장'));
+      const all = el('button', 'tp-link', '') as HTMLButtonElement; all.innerHTML = '전체보기 ' + SVG.chev;
+      all.addEventListener('click', () => galleryAll(gal));
+      head.append(all);
+      if (!wide) g.append(el('h3', 'tp-h', '갤러리'));
+      g.append(head);
+      if (wide) {
+        const strip = el('div', 'tp-thumbs');
+        for (const it of gal.slice(0, 8)) { const t = el('img') as HTMLImageElement; t.loading = 'lazy'; t.alt = ''; t.src = API + '/images/' + it.image_id + '?size=sm'; t.addEventListener('click', () => lightbox(API + '/images/' + it.image_id)); t.addEventListener('error', () => t.remove()); strip.append(t); }
+        g.append(strip); media.append(g);
+      } else {
+        const big = el('img', 'tp-galbig') as HTMLImageElement; big.loading = 'lazy'; big.alt = ''; big.src = API + '/images/' + gal[0].image_id + '?size=lg';
+        big.addEventListener('click', () => lightbox(API + '/images/' + gal[0].image_id)); big.addEventListener('error', () => big.remove());
+        g.append(big); info.append(g);
+      }
+    }
+
+    // 태그
+    if ((c.tags || []).length) {
+      if (wide) info.append(el('div', 'tp-label', '태그'));
+      const pills = el('div', 'tp-pills');
+      for (const t of c.tags) pills.append(el('span', 'tp-pill', t));
+      info.append(pills);
+    }
+
+    // 넓은 화면: 대화시작 버튼
+    if (wide) {
+      const cta = el('button', 'tp-cta', '') as HTMLButtonElement; cta.innerHTML = SVG.chat + '<span>대화시작</span>';
+      cta.addEventListener('click', () => startChat(cta));
+      const sp = el('div', 'tp-grow'); info.append(sp, cta);
+    }
+
+    // 날짜 상자
+    const dates = el('div', 'tp-dates');
+    dates.innerHTML = '<span class="k">최근 수정일</span> <b>' + fmtDate(c.updated_at) + '</b><span class="sep"></span><span class="k">만든 날</span> <b>' + fmtDate(c.created_at) + '</b>';
+    tp.append(dates);
+
+    // 탭
+    const tabs = el('div', 'tp-tabs');
+    const panels = el('div', 'tp-panels');
+    const tabDefs: Array<[string, () => HTMLElement]> = [
+      ['정보', () => infoPanel(c)],
+      ['첫 메시지', () => greetPanel(c, greets)],
+      ['대화 ' + (profData.chatTotal || 0), () => chatsPanel(c, chats)],
+    ];
+    let cur = 0;
+    const drawTab = () => {
+      tabs.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === cur));
+      panels.innerHTML = ''; panels.append(tabDefs[cur][1]());
+    };
+    tabDefs.forEach(([t], i) => { const b = el('button', '', t) as HTMLButtonElement; b.addEventListener('click', () => { cur = i; drawTab(); }); tabs.append(b); });
+    tp.append(tabs, panels); drawTab();
+
+    // 모바일: 하단 고정 바
+    if (!wide) {
+      const bar = el('div', 'tp-bar');
+      const fb = el('button', 'tp-favbox' + (fav ? ' on' : '')) as HTMLButtonElement;
+      fb.innerHTML = '<span class="ic">' + (fav ? SVG.heartOn : SVG.heart) + '</span><span class="t">찜</span>';
+      fb.addEventListener('click', () => toggleFav(favBtns)); favBtns.push(fb);
+      const cta = el('button', 'tp-cta', '대화시작') as HTMLButtonElement;
+      cta.addEventListener('click', () => startChat(cta));
+      bar.append(fb, cta); tp.append(bar);
+    }
+  }
+
+  // 정보 탭: 캐릭터 가이드라인 (하위 탭)
+  function infoPanel(c: any): HTMLElement {
+    const wrap = el('div');
+    const parts: Array<[string, string]> = ([
+      ['설명', c.description], ['성격 · 말투', c.personality], ['세계관', c.scenario], ['예시 대화', c.mes_example],
+    ] as Array<[string, string]>).filter(([, v]) => v && String(v).trim());
+    if (!parts.length) { wrap.append(el('div', 'tp-empty', '아직 적힌 설정이 없어요. ⋮ → 캐릭터 수정에서 채워 보세요.')); return wrap; }
+    wrap.append(el('h3', 'tp-h', '캐릭터 가이드라인'));
+    const box = el('div', 'tp-guide');
+    const sub = el('div', 'tp-subtabs');
+    const body = el('div', 'tp-gbody');
+    const text = el('div', 'tp-gtext clamp');
+    const more = el('button', 'tp-expand', '') as HTMLButtonElement;
+    let cur = 0;
+    const draw = () => {
+      sub.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === cur));
+      text.textContent = String(parts[cur][1]).trim();
+      text.classList.add('clamp'); more.innerHTML = '펼쳐보기 ' + SVG.down; more.style.display = '';
+      requestAnimationFrame(() => { if (text.scrollHeight <= text.clientHeight + 4) more.style.display = 'none'; });
+    };
+    parts.forEach(([t], i) => { const b = el('button', '', t) as HTMLButtonElement; b.addEventListener('click', () => { cur = i; draw(); }); sub.append(b); });
+    more.addEventListener('click', () => { const open = text.classList.toggle('clamp'); more.innerHTML = (open ? '펼쳐보기 ' + SVG.down : '접기'); });
+    body.append(text, more);
+    box.append(sub, body); wrap.append(box); draw();
+    return wrap;
+  }
+
+  // 첫 메시지 탭
+  function greetPanel(c: any, greets: string[]): HTMLElement {
+    const wrap = el('div');
+    if (!greets.some((g) => g.trim())) { wrap.append(el('div', 'tp-empty', '첫 메시지가 없어요.')); return wrap; }
+    const head = el('div', 'tp-ghead');
+    head.append(el('h3', 'tp-h', '첫 메시지'));
+    const bub = el('div', 'bcm-prev bcm-prev0');
+    const pa = el('div', 'pa'); const im = el('img') as HTMLImageElement; im.src = imgUrl(c, 'sm'); im.alt = ''; im.addEventListener('error', () => { pa.textContent = String(c.name).slice(0, 1); }); pa.append(im);
+    const pb = el('div', 'pb'); const pn = el('div', 'pn', c.name); const pt = el('div', 'pt'); pb.append(pn, pt); bub.append(pa, pb);
+    const draw = () => { const g = greets[gIdx] || ''; pt.innerHTML = g.trim() ? fmtMsg(g, c.name) : '<span style="opacity:.6">(이 인사말은 비어 있어요)</span>'; };
+    if (greets.length > 1) {
+      const sw = el('span', 'bcm-row bcm-gsw');
+      const prev = el('button', 'bcm-copy', '◀') as HTMLButtonElement; const nxt = el('button', 'bcm-copy', '▶') as HTMLButtonElement;
+      const lab = el('span', 'bcm-cnt', '');
+      const upd = () => { lab.textContent = '인사말 ' + (gIdx + 1) + ' / ' + greets.length; draw(); };
+      prev.addEventListener('click', () => { gIdx = (gIdx - 1 + greets.length) % greets.length; upd(); });
+      nxt.addEventListener('click', () => { gIdx = (gIdx + 1) % greets.length; upd(); });
+      sw.append(prev, lab, nxt); head.append(sw); upd();
+    } else draw();
+    wrap.append(head, bub, el('div', 'tp-note', '「대화시작」으로 새 대화를 열면 지금 보이는 인사말로 시작해요.'));
+    return wrap;
+  }
+
+  // 대화 탭
+  function chatsPanel(c: any, chats: any[]): HTMLElement {
+    const wrap = el('div');
+    const nb = el('button', 'tp-newrow', '') as HTMLButtonElement; nb.innerHTML = '＋ 새 대화 시작' + (gIdx ? ' (인사말 ' + (gIdx + 1) + ')' : '');
+    nb.addEventListener('click', () => newChat(c.id, gIdx, nb));
+    wrap.append(nb);
+    if (!chats.length) { wrap.append(el('div', 'tp-empty', '아직 대화가 없어요.')); return wrap; }
+    for (const ch of chats) {
+      const row = el('button', 'bcm-chatrow');
+      row.append(el('span', 'nm', ch.name || '(이름 없는 대화)'), el('span', 'tm', ago(ch.updated_at)));
+      row.addEventListener('click', () => { closePop(); go('/chat/' + ch.id); });
+      wrap.append(row);
+    }
+    if ((profData.chatTotal || 0) > chats.length) wrap.append(el('div', 'tp-note', '최근 ' + chats.length + '개만 보여요.'));
+    return wrap;
+  }
+
+  // 대화시작: 이전 대화가 있으면 고르기
+  function startChat(btn: HTMLButtonElement) {
+    const c = profData.character; const chats: any[] = profData.chats || [];
+    if (!chats.length) { newChat(c.id, gIdx, btn); return; }
+    closeSheet();
+    const sh = el('div', 'bcm-sheetbg');
+    const panel = el('div', 'bcm tp-sheet');
+    panel.append(el('div', 'tp-sheettitle', '대화시작'));
+    const o1 = el('button', 'tp-opt') as HTMLButtonElement;
+    o1.innerHTML = '<b>💬 이어서 대화</b><span>' + esc(chats[0].name || '최근 대화') + ' · ' + ago(chats[0].updated_at) + '</span>';
+    o1.addEventListener('click', () => { closeSheet(); closePop(); go('/chat/' + chats[0].id); });
+    const greets: string[] = [String(c.first_mes || ''), ...((c.alternate_greetings || []).map(String))];
+    const o2 = el('button', 'tp-opt') as HTMLButtonElement;
+    const pv = String(greets[gIdx] || '').replace(/\s+/g, ' ').slice(0, 60);
+    o2.innerHTML = '<b>＋ 새 대화' + (greets.length > 1 ? ' (인사말 ' + (gIdx + 1) + ')' : '') + '</b><span>' + esc(pv || '첫 메시지 없이 시작') + '</span>';
+    o2.addEventListener('click', () => { closeSheet(); newChat(c.id, gIdx, btn); });
+    const cancel = el('button', 'tp-cancel', '취소') as HTMLButtonElement; cancel.addEventListener('click', closeSheet);
+    panel.append(o1, o2, cancel);
+    sh.append(panel);
+    sh.addEventListener('click', (e) => { if (e.target === sh) closeSheet(); });
+    doc.body.appendChild(sh); sheetEl = sh;
+  }
+
+  function galleryAll(gal: any[]) {
+    closeLightbox();
+    const lb = el('div', 'bcm-lb bcm-lbgrid');
+    const g = el('div', 'grid');
+    for (const it of gal) {
+      const t = el('img') as HTMLImageElement; t.loading = 'lazy'; t.alt = ''; t.src = API + '/images/' + it.image_id + '?size=sm';
+      t.addEventListener('click', (e) => { e.stopPropagation(); lightbox(API + '/images/' + it.image_id); });
+      g.append(t);
+    }
+    lb.append(g); lb.addEventListener('click', closeLightbox);
+    doc.body.appendChild(lb); lightboxEl = lb;
+  }
+
+  function copyCharJson(c: any) {
+    const out: any = { spec: 'chara_card_v2', spec_version: '2.0', data: {} };
+    for (const k of ['name', 'description', 'personality', 'scenario', 'first_mes', 'mes_example', 'creator_notes', 'system_prompt', 'post_history_instructions', 'tags', 'alternate_greetings', 'creator']) out.data[k] = c[k] ?? (k === 'tags' || k === 'alternate_greetings' ? [] : '');
+    try { navigator.clipboard.writeText(JSON.stringify(out, null, 2)); showToast('📋 봇카드 JSON을 복사했어요'); }
+    catch { showToast('클립보드를 쓸 수 없어요'); }
   }
 
   async function newChat(id: string, gi: number, btn: HTMLButtonElement) {
@@ -733,9 +1077,11 @@ export function setup(ctx: Ctx) {
       const cid = chat && (chat.id || (chat.data && chat.data.id));
       if (!cid) throw new Error('no id');
       listStale = true;
+      closePop();
       go('/chat/' + cid);
     } catch {
       showToast('새 대화를 바로 못 만들어서 루미버스 캐릭터 화면으로 이동해요.');
+      closePop();
       go('/characters/' + id);
     } finally { btn.disabled = false; btn.textContent = label; }
   }
@@ -842,7 +1188,7 @@ export function setup(ctx: Ctx) {
 
   return () => {
     try { offMsg && offMsg(); } catch {}
-    closeLightbox(); clearTimeout(toastT);
+    closeLightbox(); closePop(); clearTimeout(toastT); doc.removeEventListener('keydown', onKey);
     try { ro && ro.disconnect(); } catch {}
     fillTimers.forEach(clearTimeout); clearTimeout(qt);
     for (const h of handles.reverse()) { try { h.destroy && h.destroy(); } catch {} }

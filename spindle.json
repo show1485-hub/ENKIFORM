@@ -1,11 +1,11 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "name": "봇카드 제작 도우미",
   "identifier": "lv_botcard_maker",
   "author": "show1485-hub",
   "github": "https://github.com/show1485-hub/Lumibotmaker",
   "homepage": "https://github.com/show1485-hub/Lumibotmaker",
-  "description": "캐릭터 스튜디오: 내 캐릭터를 카드 목록으로 보고, 플랫폼식 프로필(큰 이미지·태그·소개·첫 메시지 미리보기·갤러리·최근 대화)에서 이어서 대화/새 대화/수정/삭제. 캐릭터 프롬프트를 붙여넣으면 봇카드 칸에 즉시 자동 분배(JSON 인식, 줄글은 AI 정리), 연결된 AI로 초안 생성 후 루미버스 캐릭터로 저장.",
+  "description": "캐릭터 스튜디오(티팟 스타일): 내 캐릭터 카드 목록(찜·태그 필터), 플랫폼식 프로필(모바일 1단 / 넓은 화면 2단 팝업, 라이트·다크 자동), 대화시작(이어서/새 대화·인사말 선택), 수정·삭제·봇카드 JSON 복사. 캐릭터 프롬프트 붙여넣기 즉시 자동 분배, AI 초안 생성 후 루미버스 캐릭터로 저장.",
   "permissions": [
     "characters",
     "generation",
