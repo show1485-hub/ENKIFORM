@@ -268,6 +268,7 @@ var UI = '.not-prose, .not-island-prose, table, ul, ol, li, button, details, sum
 var CSS = `
   p:not(:is(${UI}) p) { margin: 0 0 1.1em !important; line-height: inherit; }
   p:not(:is(${UI}) p):last-child { margin-bottom: 0 !important; }
+  em:not(:is(${UI}) em) { font-style: normal !important; color: var(--lumiverse-prose-italic, inherit); }
   [${DLG_ATTR}] { display: block !important; margin: 0.45em 0 !important; }
   p > [${DLG_ATTR}]:first-child { margin-top: 0 !important; }
 `;
