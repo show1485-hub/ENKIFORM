@@ -8,6 +8,7 @@ import { quickParse } from './parse';
 import { startChatFix, isChatFixOn, setChatFixOn } from './chatfix';
 import { createMemoryPanel, MEM_CSS } from './memory';
 import { createComponentPanel, COMP_CSS } from './components';
+import { openGalleryManager, GAL_CSS } from './gallery';
 
 type Ctx = any;
 
@@ -261,7 +262,7 @@ export function setup(ctx: Ctx) {
 [role="alert"][class*="toast"] [class*="closeBtn"]{color:rgba(255,255,255,.75) !important;background:rgba(255,255,255,.12) !important}
 [role="alert"][class*="toast"] [class*="actionBtn"]:hover{background:rgba(255,255,255,.14) !important}
 `;
-  style.textContent = CSS + MEM_CSS + COMP_CSS + TOAST_FIX;
+  style.textContent = CSS + MEM_CSS + COMP_CSS + GAL_CSS + TOAST_FIX;
   doc.head.appendChild(style);
 
   const card: any = {};
@@ -921,13 +922,43 @@ export function setup(ctx: Ctx) {
     }
 
     // 갤러리
+    const galManage = () => {
+      const h = profHost();
+      openGalleryManager({
+        doc, host: h, character: c,
+        pickFiles: async () => {
+          try {
+            const files = await ctx.uploads.pickFile({ accept: ['image/*', '.png', '.jpg', '.jpeg', '.webp', '.gif'], multiple: true, maxSizeBytes: 50 * 1024 * 1024 });
+            return (files || []).map((f: any) => ({ name: f.name, mimeType: f.mimeType, bytes: f.bytes }));
+          } catch (e: any) { showToast('이미지 선택 실패: ' + (e && e.message ? e.message : e)); return []; }
+        },
+        setAvatar: async (imageId: string) => {
+          const r = await send('set_avatar_from_image', { id: c.id, imageId });
+          if (r.type !== 'avatar_set') { showToast(r.message || '프사 바꾸기 실패'); return false; }
+          c.image_id = r.image_id; listStale = true; return true;
+        },
+        lightbox, toast: showToast,
+        onBack: (changed: boolean) => { if (changed) { listStale = true; openProfile(c.id); } else renderProfile(); },
+      });
+      try { h.scrollIntoView({ block: 'start' }); } catch {}
+    };
+    if (!gal.length) {
+      const g = el('div', 'tp-gal');
+      if (!wide) g.append(el('h3', 'tp-h', '갤러리'));
+      const add = el('button', 'tp-link', '＋ 갤러리 이미지 추가') as HTMLButtonElement;
+      add.addEventListener('click', galManage);
+      g.append(add);
+      (wide ? media : info).append(g);
+    }
     if (gal.length) {
       const g = el('div', 'tp-gal');
       const head = el('div', 'tp-galhead');
       head.append(el('span', 'tp-galcnt', (wide ? '갤러리 ' : '') + gal.length + '장'));
       const all = el('button', 'tp-link', '') as HTMLButtonElement; all.innerHTML = '전체보기 ' + SVG.chev;
       all.addEventListener('click', () => galleryAll(gal));
-      head.append(all);
+      const mg = el('button', 'tp-link', '🖼 관리') as HTMLButtonElement;
+      mg.addEventListener('click', galManage);
+      head.append(mg, all);
       if (!wide) g.append(el('h3', 'tp-h', '갤러리'));
       g.append(head);
       if (wide) {

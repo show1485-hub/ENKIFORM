@@ -136,6 +136,8 @@ function permMsg(err) {
       return "memories(기억) 권한이 필요해요. 확장 설정에서 허용해 주세요.";
     if (m.indexOf("chats") >= 0)
       return "chats(채팅) 권한이 필요해요. 확장 설정에서 허용해 주세요.";
+    if (m.indexOf("images") >= 0)
+      return "images(이미지) 권한이 필요해요. 확장 설정에서 허용해 주세요.";
     return "권한이 필요해요. 확장 설정에서 허용해 주세요.";
   }
   return m || "알 수 없는 오류";
@@ -421,6 +423,23 @@ function start(_api) {
           reply({ type: "list", items });
           break;
         }
+        case "set_avatar_from_image": {
+          const id = String(payload.id || ""), imageId = String(payload.imageId || "");
+          try {
+            const bytes = await spindle.images.readBinary(imageId, uid);
+            let mime = "image/png";
+            try {
+              const im = await spindle.images.get(imageId, undefined, uid);
+              if (im && im.mime_type)
+                mime = im.mime_type;
+            } catch {}
+            const c = await spindle.characters.setAvatar(id, { data: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), filename: "avatar." + (mime.split("/")[1] || "png"), mime_type: mime }, uid);
+            reply({ type: "avatar_set", id: c.id, image_id: c.image_id || null });
+          } catch (e) {
+            reply({ type: "error", message: "프사 바꾸기 실패: " + (e && e.message ? e.message : e) });
+          }
+          break;
+        }
         case "get": {
           const id = String(payload.id || "");
           const c = await spindle.characters.get(id, uid);
@@ -465,6 +484,26 @@ function start(_api) {
             }
           }
           reply({ type: "updated", id: c.id, name: c.name });
+          break;
+        }
+        case "gallery_add": {
+          const id = String(payload.id || "");
+          const img = payload.image || {};
+          if (!id || !img.b64) {
+            reply({ type: "error", message: "이미지가 없어요." });
+            break;
+          }
+          if (!spindle.characters.addToGallery) {
+            reply({ type: "error", message: "이 루미버스 버전은 갤러리 추가를 지원하지 않아요." });
+            break;
+          }
+          try {
+            const up = await spindle.images.upload({ data: b64ToBytes(img.b64), filename: img.filename || "gallery.png", mime_type: img.mime || "image/png", owner_character_id: id }, uid);
+            const item = await spindle.characters.addToGallery(id, { image_id: up.id, caption: String(img.caption || "").slice(0, 200) }, uid);
+            reply({ type: "gallery_added", image_id: up.id, item });
+          } catch (e) {
+            reply({ type: "error", message: permMsg(e) || "갤러리 추가 실패: " + (e && e.message ? e.message : e) });
+          }
           break;
         }
         case "fav": {
