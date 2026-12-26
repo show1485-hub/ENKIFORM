@@ -937,6 +937,11 @@ export function setup(ctx: Ctx) {
           if (r.type !== 'avatar_set') { showToast(r.message || '프사 바꾸기 실패'); return false; }
           c.image_id = r.image_id; listStale = true; return true;
         },
+        setScene: async (on: boolean) => {
+          const r = await send('scene_toggle', { id: c.id, on });
+          if (r.type !== 'scene_state') { showToast(r.message || '설정 실패'); return false; }
+          return true;
+        },
         lightbox, toast: showToast,
         onBack: (changed: boolean) => { if (changed) { listStale = true; openProfile(c.id); } else renderProfile(); },
       });

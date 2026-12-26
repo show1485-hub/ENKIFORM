@@ -1860,6 +1860,8 @@ var GAL_CSS = `
 .eg-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
 .eg-badge{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--lumiverse-primary,#7c6cf0);color:#fff;margin-left:6px}
 .eg-hint{font-size:11.5px;color:var(--lumiverse-text-muted,#9aa3ae);line-height:1.5;margin:4px 2px 10px}
+.eg-scene{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--lumiverse-border,#333a47);border-radius:12px;margin-bottom:10px;cursor:pointer;background:color-mix(in srgb,var(--lumiverse-primary,#7c6cf0) 8%,transparent)}
+.eg-scene input{margin-top:3px;width:18px;height:18px;flex:none;accent-color:var(--lumiverse-primary,#7c6cf0)}
 .eg-empty{padding:24px 0;text-align:center;color:var(--lumiverse-text-muted,#9aa3ae);font-size:13px}
 `;
 async function api(path, init = {}) {
@@ -1942,7 +1944,27 @@ function openGalleryManager(o) {
       await upload(files);
     });
     host.append(drop);
-    host.append(el("div", "eg-hint", "설명은 이미지에 붙는 메모, 호출 이름은 메시지·설정에서 gallery://이름 으로 부를 때 쓰는 이름이에요. 순서 바꾸기는 루미버스에 기능이 없어서 아직 못 해요 — 새로 올린 이미지는 뒤에 붙어요."));
+    const sc = el("label", "eg-scene");
+    const cb = el("input");
+    cb.type = "checkbox";
+    cb.checked = !!(c.extensions && c.extensions.jsx_runner_lv && c.extensions.jsx_runner_lv.sceneImages);
+    const txt = el("div");
+    txt.innerHTML = '<b>상황에 맞게 이미지 자동 표시</b><div class="eg-hint" style="margin:3px 0 0">켜면 <b>설명이 적힌 이미지</b>를 AI에게 알려줘서, 장면이 맞을 때 대화 속에 그 사진이 나와요(한 답에 최대 1장). 설명이 곧 이름이라 한글로 써도 돼요. JSX 러너 확장이 있어야 보여요.</div>';
+    cb.addEventListener("change", async () => {
+      cb.disabled = true;
+      const ok = await o.setScene(cb.checked);
+      cb.disabled = false;
+      if (!ok) {
+        cb.checked = !cb.checked;
+        return;
+      }
+      c.extensions = { ...c.extensions || {}, jsx_runner_lv: { ...(c.extensions || {}).jsx_runner_lv || {}, sceneImages: cb.checked } };
+      changed = true;
+      o.toast(cb.checked ? "\uD83D\uDDBC 상황 이미지를 켰어요" : "상황 이미지를 껐어요");
+    });
+    sc.append(cb, txt);
+    host.append(sc);
+    host.append(el("div", "eg-hint", "설명은 이미지에 붙는 메모(상황 이미지의 이름), 호출 이름은 메시지·설정에서 gallery://이름 으로 부를 때 쓰는 이름이에요. 순서 바꾸기는 루미버스에 기능이 없어서 아직 못 해요 — 새로 올린 이미지는 뒤에 붙어요."));
     if (!items.length) {
       host.append(el("div", "eg-empty", "아직 갤러리 이미지가 없어요."));
       return;
@@ -3323,6 +3345,14 @@ function setup(ctx) {
           }
           c.image_id = r.image_id;
           listStale = true;
+          return true;
+        },
+        setScene: async (on) => {
+          const r = await send("scene_toggle", { id: c.id, on });
+          if (r.type !== "scene_state") {
+            showToast(r.message || "설정 실패");
+            return false;
+          }
           return true;
         },
         lightbox,

@@ -341,6 +341,16 @@ export function start(_api?: any) {
           break;
         }
         // 프로필: 캐릭터 전체 + 최근 채팅 + 갤러리
+        case 'scene_toggle': {
+          // 상황 이미지 on/off — JSX 러너가 읽는 extensions.jsx_runner_lv.sceneImages
+          const id = String(payload.id || '');
+          const c = await spindle.characters.get(id, uid);
+          if (!c) { reply({ type: 'error', message: '캐릭터를 찾지 못했어요.' }); break; }
+          const prev = (c.extensions && c.extensions[RUNNER_KEY]) || {};
+          await spindle.characters.update(id, { extensions: { [RUNNER_KEY]: { ...prev, sceneImages: !!payload.on } } }, uid);
+          reply({ type: 'scene_state', on: !!payload.on });
+          break;
+        }
         case 'set_avatar_from_image': {
           // 갤러리 이미지를 프로필 이미지로: 원본을 읽어서 setAvatar
           const id = String(payload.id || ''), imageId = String(payload.imageId || '');

@@ -423,6 +423,18 @@ function start(_api) {
           reply({ type: "list", items });
           break;
         }
+        case "scene_toggle": {
+          const id = String(payload.id || "");
+          const c = await spindle.characters.get(id, uid);
+          if (!c) {
+            reply({ type: "error", message: "캐릭터를 찾지 못했어요." });
+            break;
+          }
+          const prev = c.extensions && c.extensions[RUNNER_KEY] || {};
+          await spindle.characters.update(id, { extensions: { [RUNNER_KEY]: { ...prev, sceneImages: !!payload.on } } }, uid);
+          reply({ type: "scene_state", on: !!payload.on });
+          break;
+        }
         case "set_avatar_from_image": {
           const id = String(payload.id || ""), imageId = String(payload.imageId || "");
           try {
