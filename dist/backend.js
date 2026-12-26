@@ -67,6 +67,64 @@ async function gen(system, user, image, uid) {
   });
   return res && res.content ? String(res.content) : "";
 }
+var RUNNER_KEY = "jsx_runner_lv";
+var COMP_TAG = /^[a-z][a-z0-9_-]{0,30}$/;
+function cleanComps(list) {
+  if (!Array.isArray(list))
+    return [];
+  return list.slice(0, 50).map((c) => ({
+    id: String(c && c.id || "").slice(0, 64) || "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    name: String(c && c.name || "").slice(0, 60),
+    tag: String(c && c.tag || "").toLowerCase().trim(),
+    command: String(c && c.command || "").trim().slice(0, 40),
+    instruction: String(c && c.instruction || "").slice(0, 6000),
+    sample: String(c && c.sample || "").slice(0, 6000),
+    code: String(c && c.code || "").slice(0, 60000),
+    enabled: !(c && c.enabled === false)
+  })).filter((c) => COMP_TAG.test(c.tag) && !["jsx", "tsx", "react"].includes(c.tag));
+}
+var compList = (c) => cleanComps(c && c.extensions && c.extensions[RUNNER_KEY] && c.extensions[RUNNER_KEY].components);
+var COMP_SYS = `You write UI components for "JSX 러너", a Lumiverse extension that renders fenced code blocks in chat.
+How it works: the roleplay model prints a block like
+\`\`\`<tag>
+<short data lines>
+\`\`\`
+and the runner draws it with your JSX. Your job: design the data format AND the JSX that draws it.
+
+Runtime (inside a sandboxed iframe, React 18 UMD, Babel classic runtime):
+- Define function App(){...}. No import/export, no external images/fonts/network, inline styles only.
+- React is global (React.useState, React.useEffect, React.useRef).
+- RAW = the block text (string). D = parse(RAW): D.meta = { key: value } from "#key value" lines; D.secs = [{ name:'main', arg:'', rows }, ...]; "#rooms" or "#open <arg>" lines start new sections; every other line is a row = line.split('|') trimmed.
+- Helpers already defined: rest(p,i) joins p.slice(i) with ' | '; H = 560; Phone({children}) = a fixed 560px-tall rounded card (column flex); Scroll({children, style, bottom}) = scrollable middle area (bottom=true sticks to the end); Avatar({name,size}) = colored initial; Bubbles({rows, me}) = messenger bubbles from rows "sender|HH:MM|text"; Room({title, top, onBack, date, children}) = messenger room screen.
+- Data may be partial while streaming: never crash on missing fields (use || '').
+- UI text in Korean. Polished, mobile-first (~380px wide), good contrast, nice spacing.
+
+Output EXACTLY these sections, nothing else:
+===NAME===
+<short Korean name>
+===TAG===
+<lowercase block tag, a-z0-9_- , not jsx/tsx/react>
+===COMMAND===
+<chat command starting with ! (Korean ok), or empty>
+===INSTRUCTION===
+<English instruction for the roleplay model: what to show and the exact line format of the block, one line per field, with {arg} = text after the command if useful. Keep it short and precise.>
+===SAMPLE===
+<a realistic sample block content in that format, Korean>
+===CODE===
+<the JSX code only, no fences>`;
+function parseCompSections(s) {
+  const t = String(s || "");
+  const get = (k) => {
+    const m = t.match(new RegExp("===" + k + "===\\s*([\\s\\S]*?)(?=\\n===[A-Z]+===|$)"));
+    return m ? m[1].trim() : "";
+  };
+  let code = get("CODE").replace(/^```[a-z]*\s*/i, "").replace(/```\s*$/, "").trim();
+  if (!/function\s+App\s*\(/.test(code))
+    return null;
+  const tag = get("TAG").toLowerCase().replace(/[^a-z0-9_-]/g, "").replace(/^[^a-z]+/, "").slice(0, 31) || "custom";
+  return { name: get("NAME").slice(0, 60), tag, command: get("COMMAND").split(`
+`)[0].trim().slice(0, 40), instruction: get("INSTRUCTION"), sample: get("SAMPLE").replace(/^```[a-z]*\s*/i, "").replace(/```\s*$/, "").trim(), code };
+}
 function permMsg(err) {
   const m = String(err && err.message || err || "");
   if (m.indexOf("PERMISSION_DENIED") >= 0) {
@@ -288,6 +346,56 @@ function start(_api) {
             }
           }
           reply({ type: "created", id: c.id, name: c.name });
+          break;
+        }
+        case "comp_load": {
+          const c = await spindle.characters.get(String(payload.id || ""), uid);
+          if (!c) {
+            reply({ type: "error", message: "캐릭터를 찾지 못했어요." });
+            break;
+          }
+          reply({ type: "comp_state", id: c.id, name: c.name, components: compList(c) });
+          break;
+        }
+        case "comp_save": {
+          const id = String(payload.id || "");
+          const c = await spindle.characters.get(id, uid);
+          if (!c) {
+            reply({ type: "error", message: "캐릭터를 찾지 못했어요." });
+            break;
+          }
+          const prev = c.extensions && c.extensions[RUNNER_KEY] || {};
+          const u = await spindle.characters.update(id, { extensions: { [RUNNER_KEY]: { ...prev, components: cleanComps(payload.components) } } }, uid);
+          reply({ type: "comp_state", id: u.id, name: u.name, components: compList(u) });
+          break;
+        }
+        case "comp_gen": {
+          const c = payload.id ? await spindle.characters.get(String(payload.id), uid) : null;
+          const ctxText = c ? "캐릭터: " + c.name + `
+` + String(c.description || "").slice(0, 1500) + `
+` + String(c.scenario || "").slice(0, 800) : "";
+          const cur = payload.current && payload.current.code ? `
+
+[지금 코드 — 이걸 고쳐서 다시 써]
+` + String(payload.current.code).slice(0, 12000) : "";
+          const res = await spindle.generate.quiet({
+            messages: [
+              { role: "system", content: COMP_SYS },
+              { role: "user", content: (ctxText ? `[참고: 봇카드]
+` + ctxText + `
+
+` : "") + `[만들 UI]
+` + String(payload.request || "").slice(0, 3000) + cur }
+            ],
+            parameters: { temperature: 0.6, max_tokens: 8000 },
+            userId: uid
+          });
+          const comp = parseCompSections(res && res.content ? String(res.content) : "");
+          if (!comp) {
+            reply({ type: "error", message: "AI 응답을 읽지 못했어요. 다시 시도해 주세요." });
+            break;
+          }
+          reply({ type: "comp_gen", component: comp });
           break;
         }
         case "list": {

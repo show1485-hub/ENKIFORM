@@ -1191,6 +1191,616 @@ function createMemoryPanel(doc, send, toast) {
   return { el: wrap, open };
 }
 
+// src/jsx-templates.js
+var COMMON = `
+function parse(raw){
+  var meta={}, cur={name:'main',arg:'',rows:[]}, secs=[cur];
+  String(raw||'').split('\\n').forEach(function(l){
+    l=l.trim(); if(!l) return;
+    if(l.charAt(0)==='#'){
+      var sp=l.indexOf(' ');
+      var k=(sp<0?l.slice(1):l.slice(1,sp)).toLowerCase();
+      var v=sp<0?'':l.slice(sp+1).trim();
+      if(k==='rooms'||k==='open'){ cur={name:k,arg:v,rows:[]}; secs.push(cur); }
+      else meta[k]=v;
+      return;
+    }
+    cur.rows.push(l.split('|').map(function(s){return s.trim();}));
+  });
+  return {meta:meta, secs:secs};
+}
+function rest(p,i){ return p.slice(i).join(' | '); }
+var D = parse(RAW);
+var H = 560;
+var PALETTE=['#f4a6a6','#a6c8f4','#b9e3a1','#f4d6a6','#cdb4f4','#a6f0e6','#f4b4dd'];
+function hue(s){ var h=0; s=String(s||''); for(var i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return PALETTE[Math.abs(h)%PALETTE.length]; }
+function Avatar(props){
+  var n=String(props.name||'?');
+  return <div style={{width:props.size||34,height:props.size||34,borderRadius:'40%',background:hue(n),flexShrink:0,
+    display:'flex',alignItems:'center',justifyContent:'center',fontWeight:700,fontSize:(props.size||34)*0.42,color:'#3a3a3a'}}>{n.charAt(0)}</div>;
+}
+function Phone(props){
+  return <div style={{maxWidth:380,height:H,margin:'0 auto',borderRadius:18,overflow:'hidden',display:'flex',flexDirection:'column',
+    border:'1px solid #00000033',boxShadow:'0 4px 18px #0005',fontFamily:'system-ui,-apple-system,sans-serif'}}>{props.children}</div>;
+}
+// Scrollable middle area; bottom=true keeps it scrolled to the latest message.
+function Scroll(props){
+  var ref=React.useRef(null);
+  React.useEffect(function(){ if(props.bottom&&ref.current) ref.current.scrollTop=ref.current.scrollHeight; });
+  return <div ref={ref} style={Object.assign({flex:1,minHeight:0,overflowY:'auto'},props.style||{})}>{props.children}</div>;
+}
+// Messenger-style bubbles: squircle avatar + name on the first message of a group, tail on the
+// first bubble, time only on the last bubble of a same-sender/same-minute run.
+function Bubbles(props){
+  var me=props.me, rows=props.rows, out=[];
+  rows.forEach(function(p,i){
+    var name=p[0]||'', time=p[1]||'', text=rest(p,2);
+    var prev=rows[i-1], next=rows[i+1];
+    var mine = !!me && name===me;
+    var first = !prev || prev[0]!==name;
+    var showTime = !next || next[0]!==name || (next[1]||'')!==time;
+    var tail = first ? <div style={{position:'absolute',top:0,width:0,height:0,
+      borderTop:'9px solid '+(mine?'#fee500':'#ffffff'),
+      left: mine?'auto':-5, right: mine?-5:'auto',
+      borderLeft: mine?'0 solid transparent':'9px solid transparent',
+      borderRight: mine?'9px solid transparent':'0 solid transparent'}}/> : null;
+    var bubble = <div style={{position:'relative',maxWidth:'100%',padding:'7px 10px',borderRadius:12,
+      background: mine?'#fee500':'#ffffff', color:'#111', fontSize:13.5, lineHeight:1.42,
+      whiteSpace:'pre-wrap', wordBreak:'break-word'}}>{tail}{text}</div>;
+    var t = showTime ? <div style={{fontSize:9.5,color:'#55606b',alignSelf:'flex-end',margin:'0 5px',whiteSpace:'nowrap',flexShrink:0}}>{time}</div> : null;
+    out.push(mine
+      ? <div key={i} style={{display:'flex',justifyContent:'flex-end',alignItems:'flex-end',marginTop:first?12:4,paddingLeft:56}}>{t}{bubble}</div>
+      : <div key={i} style={{display:'flex',gap:8,marginTop:first?12:4,paddingRight:56}}>
+          <div style={{width:38,flexShrink:0}}>{first?<Avatar name={name} size={38}/>:null}</div>
+          <div style={{minWidth:0,flex:1}}>
+            {first?<div style={{fontSize:11.5,color:'#3e4852',margin:'0 0 4px 2px'}}>{name}</div>:null}
+            <div style={{display:'flex',alignItems:'flex-end'}}>{bubble}{t}</div>
+          </div>
+        </div>);
+  });
+  return <div>{out}</div>;
+}
+function Icon(props){ return <span style={{display:'inline-flex',width:22,justifyContent:'center',fontSize:props.size||16,opacity:props.dim?.55:.85}}>{props.c}</span>; }
+// Chat room screen shared by !카톡 and the peek view.
+function Room(props){
+  return <Phone>
+    {props.top}
+    <div style={{background:'#bacee0',padding:'10px 12px 8px',display:'flex',alignItems:'center',gap:8,color:'#1c2630',flexShrink:0}}>
+      <span onClick={props.onBack} style={{fontSize:22,lineHeight:1,cursor:props.onBack?'pointer':'default',padding:'0 4px'}}>‹</span>
+      <b style={{fontSize:15,flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{props.title}</b>
+      <Icon c="⌕" size={18}/><Icon c="≡" size={18}/>
+    </div>
+    <Scroll bottom style={{background:'#bacee0',padding:'0 12px 14px'}}>
+      {props.date?<div style={{textAlign:'center',margin:'10px 0 2px'}}><span style={{background:'#0000001f',color:'#fff',fontSize:10.5,padding:'3px 10px',borderRadius:10}}>{props.date}</span></div>:null}
+      {props.children}
+    </Scroll>
+    <div style={{background:'#fff',padding:'7px 8px',display:'flex',gap:6,alignItems:'center',flexShrink:0}}>
+      <Icon c="＋" size={18} dim/>
+      <div style={{flex:1,background:'#f4f4f4',borderRadius:18,padding:'7px 12px',fontSize:12.5,color:'#a3a3a3'}}>메시지 입력</div>
+      <Icon c="☺" size={18} dim/>
+      <div style={{background:'#fee500',borderRadius:'50%',width:30,height:30,display:'flex',alignItems:'center',justifyContent:'center',fontSize:14,color:'#3c1e1e'}}>➤</div>
+    </div>
+  </Phone>;
+}
+`;
+var KAKAO = `
+function App(){
+  var m=D.meta;
+  return <Room title={m.room||'채팅'} date={m.date}><Bubbles rows={D.secs[0].rows} me={m.me}/></Room>;
+}
+`;
+var KAKAO_PEEK = `
+function App(){
+  var m=D.meta, owner=m.owner||'???';
+  var list=(D.secs.filter(function(s){return s.name==='rooms';})[0]||{rows:[]}).rows;
+  var opens={}; D.secs.forEach(function(s){ if(s.name==='open') opens[s.arg]=s.rows; });
+  var st=React.useState(null), sel=st[0], setSel=st[1];
+  var top = <div style={{background:'#1f1f1f',color:'#fff',fontSize:11,padding:'6px 12px',display:'flex',justifyContent:'space-between',flexShrink:0}}>
+    <span>\uD83D\uDD13 {owner}의 휴대폰</span><span style={{color:'#fca5a5'}}>● 몰래 보는 중</span></div>;
+  if(sel!==null){
+    var rows=opens[sel]||[];
+    return <Room top={top} title={sel} onBack={function(){setSel(null);}}>
+      {rows.length? <Bubbles rows={rows} me={owner}/> :
+        <div style={{textAlign:'center',color:'#55606b',fontSize:12,padding:'40px 0'}}>대화 내용이 지워져 있어요…</div>}
+    </Room>;
+  }
+  var tabs=[['\uD83D\uDC64',0],['\uD83D\uDCAC',1],['◎',0],['\uD83D\uDECD',0],['⋯',0]];
+  return <Phone>{top}
+    <div style={{background:'#fff',padding:'14px 16px 8px',display:'flex',justifyContent:'space-between',alignItems:'center',flexShrink:0}}>
+      <b style={{fontSize:19,color:'#111'}}>채팅 <span style={{fontSize:12,opacity:.5}}>▾</span></b>
+      <span style={{color:'#222'}}><Icon c="⌕" size={19}/><Icon c="⊕" size={17}/><Icon c="⚙" size={16}/></span>
+    </div>
+    <Scroll style={{background:'#fff'}}>
+      {list.map(function(p,i){
+        var room=p[0]||'', last=p[1]||'', time=p[2]||'', unread=p[3]||'';
+        return <div key={i} onClick={function(){setSel(room);}} style={{display:'flex',gap:12,alignItems:'center',padding:'8px 16px',cursor:'pointer'}}>
+          <Avatar name={room} size={46}/>
+          <div style={{flex:1,minWidth:0}}>
+            <div style={{fontSize:14,fontWeight:700,color:'#111',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{room}</div>
+            <div style={{fontSize:12.5,color:'#7b7b7b',marginTop:2,overflow:'hidden',display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',lineHeight:1.35}}>{last}</div>
+          </div>
+          <div style={{textAlign:'right',flexShrink:0,alignSelf:'flex-start',paddingTop:3}}>
+            <div style={{fontSize:10.5,color:'#a0a0a0'}}>{time}</div>
+            {unread && unread!=='0' ? <div style={{display:'inline-block',marginTop:5,background:'#ff5b3a',color:'#fff',borderRadius:10,fontSize:10.5,padding:'1px 6px',fontWeight:700,minWidth:8,textAlign:'center'}}>{unread}</div> : null}
+          </div>
+        </div>;
+      })}
+    </Scroll>
+    <div style={{background:'#fafafa',borderTop:'1px solid #ececec',display:'flex',justifyContent:'space-around',padding:'8px 0 10px',flexShrink:0}}>
+      {tabs.map(function(t,i){return <span key={i} style={{fontSize:18,opacity:t[1]?1:.35,filter:t[1]?'none':'grayscale(1)'}}>{t[0]}</span>;})}
+    </div>
+  </Phone>;
+}
+`;
+var BOGGLE_COMMON = `
+function Logo(){
+  var c=['#7c5cff','#ff6fa3','#ffb547','#36c2a8','#5aa9ff','#ff6fa3'];
+  return <span style={{fontWeight:800,fontSize:20,letterSpacing:-.5}}>{'Boggle'.split('').map(function(ch,i){return <span key={i} style={{color:c[i]}}>{ch}</span>;})}</span>;
+}
+function Results(props){
+  return <div>{props.rows.map(function(p,i){
+    return <div key={i} style={{padding:'10px 14px',borderTop:i?'1px solid #eef0f3':'none'}}>
+      <div style={{fontSize:11,color:'#4b8a5b',marginBottom:2,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p[1]||''}</div>
+      <div style={{fontSize:15,color:'#3b3fd8',fontWeight:600,marginBottom:3}}>{p[0]||''}</div>
+      <div style={{fontSize:12.5,color:'#4b5563',lineHeight:1.5}}>{rest(p,2)}</div>
+    </div>;
+  })}</div>;
+}
+function Bar(props){
+  return <div style={{display:'flex',alignItems:'center',gap:8,padding:'10px 12px',background:'#fff',borderBottom:'1px solid #eef0f3',flexShrink:0}}>
+    <Logo/>
+    <div style={{flex:1,border:'1px solid #dfe1e5',borderRadius:20,padding:'6px 12px',fontSize:13,color:'#111',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>\uD83D\uDD0D {props.q}</div>
+  </div>;
+}
+`;
+var BOGGLE = `
+function App(){
+  var q=D.meta.q||'', rows=D.secs[0].rows;
+  return <Phone>
+    <Bar q={q}/>
+    <Scroll style={{background:'#fff'}}>
+      <div style={{fontSize:11,color:'#9ca3af',padding:'6px 14px 0'}}>검색결과 약 {(rows.length*1234567).toLocaleString()}개</div>
+      <Results rows={rows}/>
+    </Scroll>
+  </Phone>;
+}
+`;
+var BOGGLE_LOG = `
+function App(){
+  var owner=D.meta.owner||'???';
+  var hist=D.secs[0].rows;
+  var opens={}; D.secs.forEach(function(s){ if(s.name==='open') opens[s.arg]=s.rows; });
+  var st=React.useState(null), sel=st[0], setSel=st[1];
+  var top = <div style={{background:'#1f1f1f',color:'#fff',fontSize:11,padding:'6px 12px',display:'flex',justifyContent:'space-between'}}>
+    <span>\uD83D\uDD13 {owner}의 휴대폰</span><span style={{color:'#fca5a5'}}>● 몰래 보는 중</span></div>;
+  if(sel!==null){
+    var rows=opens[sel]||[];
+    return <Phone>{top}
+      <div style={{padding:'8px 12px 0',background:'#fff'}}><span onClick={function(){setSel(null);}} style={{fontSize:12,cursor:'pointer',color:'#3b3fd8'}}>‹ 검색 기록</span></div>
+      <Bar q={sel}/>
+      <Scroll style={{background:'#fff'}}>
+        {rows.length? <Results rows={rows}/> : <div style={{textAlign:'center',color:'#9ca3af',fontSize:12,padding:'24px 0'}}>기록만 남아 있어요</div>}
+      </Scroll>
+    </Phone>;
+  }
+  return <Phone>{top}
+    <div style={{padding:'12px 14px 6px',display:'flex',alignItems:'center',gap:8,background:'#fff'}}><Logo/><b style={{fontSize:14,color:'#111'}}>검색 기록</b></div>
+    <Scroll style={{background:'#fff'}}>
+    {hist.map(function(p,i){
+      var time=p[0]||'', q=rest(p,1), has=!!opens[q];
+      return <div key={i} onClick={function(){setSel(q);}} style={{display:'flex',gap:10,alignItems:'center',padding:'9px 14px',borderTop:'1px solid #f1f2f4',cursor:'pointer',background:has?'#f5f3ff':'transparent'}}>
+        <span style={{fontSize:13,color:'#9ca3af'}}>\uD83D\uDD58</span>
+        <span style={{flex:1,fontSize:13.5,color:'#111'}}>{q}</span>
+        <span style={{fontSize:10.5,color:'#9ca3af',whiteSpace:'nowrap'}}>{time}</span>
+      </div>;
+    })}
+    </Scroll>
+  </Phone>;
+}
+`;
+var BUILTIN_BODIES = {
+  kakao: KAKAO,
+  kakaopeek: KAKAO_PEEK,
+  boggle: BOGGLE_COMMON + BOGGLE,
+  bogglelog: BOGGLE_COMMON + BOGGLE_LOG
+};
+var TEMPLATES = Object.fromEntries(Object.entries(BUILTIN_BODIES).map(([k, v]) => [k, COMMON + v]));
+var BUILTIN_SAMPLES = {
+  kakao: `#room 민지
+#me 희
+희|21:03|야 뭐해
+민지|21:04|그냥 누워있음ㅋㅋ
+민지|21:04|왜? 심심해?`,
+  kakaopeek: `#owner 민지
+#rooms
+희|그냥 누워있음ㅋㅋ|21:04|0
+수아|야 걔한테 말했어?|20:51|5
+#open 희
+희|21:03|야 뭐해
+민지|21:04|그냥 누워있음ㅋㅋ
+#open 수아
+수아|20:50|야 걔한테 말했어?
+민지|20:51|아니ㅠㅠ 아직...`,
+  boggle: `#q 고양이 츄르 추천
+츄르 고르는 법|blog.cat|성분표부터 확인하세요
+인기 츄르 순위|news.pet|이번 달 1위는?`,
+  bogglelog: `#owner 민지
+02:14|좋아하는 사람한테 고백하는 법
+01:58|선물 추천 3만원
+#open 좋아하는 사람한테 고백하는 법
+고백 성공 팁 10가지|love.blog|진심이 중요해요`
+};
+
+// src/components.ts
+/*!
+ * 엔키폼 — 🧩 컴포넌트 탭
+ * 봇카드 안(extensions.jsx_runner_lv.components)에 JSX 컴포넌트를 만들고·넣고·빼는 관리 화면.
+ * 실행(채팅 속 렌더·명령어 지시)은 JSX 러너 확장이 맡는다.
+ */
+var COMP_CSS = `
+.ec .bcm-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ec select{flex:1;min-width:0;background:var(--lumiverse-bg,#12151c);color:var(--lumiverse-text,#e7e9ee);border:1px solid var(--lumiverse-border,#333a47);border-radius:9px;padding:9px 10px;font:inherit;font-size:14px}
+.ec-ib{border:1px solid var(--lumiverse-border,#333a47);background:var(--lumiverse-bg,#12151c);color:var(--lumiverse-text,#e7e9ee);border-radius:9px;padding:8px 11px;font:inherit;cursor:pointer}
+.ec-item{display:flex;flex-direction:column;gap:6px}
+.ec-item .t{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ec-item b{font-size:14.5px}
+.ec-meta{font-size:11.5px;color:var(--lumiverse-text-muted,#9aa3ae)}
+.ec-tag{display:inline-block;font:11px ui-monospace,monospace;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--lumiverse-primary,#7c6cf0) 16%,transparent);color:var(--lumiverse-text,#e7e9ee)}
+.ec-sw{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--lumiverse-text-muted,#9aa3ae);cursor:pointer}
+.ec-off{opacity:.55}
+.bcm .ec textarea.ec-code{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre;overflow:auto;resize:vertical;min-height:200px;tab-size:2}
+.bcm .ec textarea.ec-sample{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre;overflow:auto;resize:vertical;min-height:90px}
+.bcm .ec textarea.ec-ins{font-size:12.5px;line-height:1.5;white-space:pre-wrap;overflow:auto;resize:vertical;min-height:90px}
+.ec-prev{margin-top:10px}
+.ec-prev iframe{width:100%;border:0;background:transparent;display:block;min-height:40px}
+.ec-empty{font-size:13px;color:var(--lumiverse-text-muted,#9aa3ae);padding:6px 2px}
+`;
+var NAMES = { kakao: "카톡 대화방", kakaopeek: "훔쳐보기 카톡", boggle: "Boggle 검색", bogglelog: "슬쩍검색 기록" };
+var TAG_RE = /^[a-z][a-z0-9_-]{0,30}$/;
+function srcdoc(tag, sample, code, id) {
+  const full = "var RAW=" + JSON.stringify(sample || "") + `;
+` + COMMON + `
+` + code;
+  const safe = JSON.stringify(full).replace(/</g, "\\u003c");
+  return '<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent;color-scheme:dark;color:#e8e6f0;font:14px/1.5 system-ui,sans-serif}#s{padding:6px 8px;font:11px/1.4 ui-monospace,monospace;color:#9aa;white-space:pre-wrap}</style></head><body><div id="root"></div><div id="s">⏳ 미리보기 준비 중…</div><script>' + 'var S=document.getElementById("s");window.__JSX__=' + safe + ";" + 'function ping(){var r=document.getElementById("root"),h=r?Math.ceil(r.getBoundingClientRect().height):0,s=document.getElementById("s");if(s)h+=Math.ceil(s.getBoundingClientRect().height);parent.postMessage({__ecPrev:' + JSON.stringify(id) + ',h:(h||40)+2},"*")}' + 'function load(u){return new Promise(function(r,j){var e=document.createElement("script");e.src=u;e.onload=r;e.onerror=function(){j(new Error("load fail "+u))};document.head.appendChild(e)})}' + '(async function(){try{await load("https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js");await load("https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js");await load("https://cdn.jsdelivr.net/npm/@babel/standalone/babel.min.js");}catch(e){S.textContent="⚠️ CDN 로드 실패: "+(e&&e.message||e);ping();return;}' + 'try{var out=Babel.transform(window.__JSX__,{presets:[["react",{runtime:"classic"}]]}).code;' + 'var run=new Function("React","ReactDOM","root",out+"\\n;if(typeof App!==\\"undefined\\"){ReactDOM.createRoot(root).render(React.createElement(App));var b=document.getElementById(\\"s\\");if(b)b.remove();}else{document.getElementById(\\"s\\").textContent=\\"⚠️ function App(){...} 이 없어요\\";}");' + 'run(React,ReactDOM,document.getElementById("root"));try{new ResizeObserver(ping).observe(document.getElementById("root"))}catch(e){}}catch(e){S.textContent="⚠️ 렌더 오류: "+(e&&e.message||e);}ping();setTimeout(ping,300);setTimeout(ping,1200);})();' + "</script></body></html>";
+}
+function createComponentPanel(doc, send, toast, currentCharId) {
+  const el = (t, cls, txt) => {
+    const e = doc.createElement(t);
+    if (cls)
+      e.className = cls;
+    if (txt != null)
+      e.textContent = txt;
+    return e;
+  };
+  const view = doc.defaultView || window;
+  const wrap = el("div", "ec");
+  let chars = [];
+  let charId = "";
+  let charName = "";
+  let comps = [];
+  let editing = null;
+  let draft = null;
+  let busyMsg = "";
+  let prevSeq = 0;
+  const frames = {};
+  const onMsg = (e) => {
+    const d = e.data;
+    if (!d || !d.__ecPrev)
+      return;
+    const f = frames[d.__ecPrev];
+    if (f && d.h)
+      f.style.height = Math.min(d.h, 4000) + "px";
+  };
+  view.addEventListener("message", onMsg);
+  async function loadChars() {
+    const r = await send("list", {});
+    chars = r && r.type === "list" ? (r.items || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), "ko")) : [];
+  }
+  async function loadComps(id) {
+    charId = id;
+    comps = [];
+    editing = null;
+    draft = null;
+    if (!id) {
+      render();
+      return;
+    }
+    busyMsg = "불러오는 중…";
+    render();
+    const r = await send("comp_load", { id });
+    busyMsg = "";
+    if (r.type === "comp_state") {
+      charName = r.name;
+      comps = r.components || [];
+    } else
+      toast(r.message || "불러오기 실패");
+    render();
+  }
+  async function save(list, msg) {
+    busyMsg = "저장 중…";
+    render();
+    const r = await send("comp_save", { id: charId, components: list });
+    busyMsg = "";
+    if (r.type === "comp_state") {
+      comps = r.components || [];
+      editing = null;
+      draft = null;
+      toast(msg);
+    } else
+      toast(r.message || "저장 실패");
+    render();
+  }
+  async function aiGen(request, current, btn) {
+    if (!request.trim()) {
+      toast("어떤 UI가 필요한지 적어 주세요.");
+      return null;
+    }
+    btn.disabled = true;
+    const o = btn.textContent;
+    btn.innerHTML = '<span class="bcm-sp"></span>만드는 중…';
+    const r = await send("comp_gen", { id: charId, request, current });
+    btn.disabled = false;
+    btn.textContent = o;
+    if (r.type !== "comp_gen") {
+      toast(r.message || "생성 실패");
+      return null;
+    }
+    return r.component;
+  }
+  function preview(box, c) {
+    box.innerHTML = "";
+    const id = "p" + ++prevSeq;
+    const f = doc.createElement("iframe");
+    f.setAttribute("sandbox", "allow-scripts");
+    f.setAttribute("scrolling", "no");
+    for (const k in frames)
+      delete frames[k];
+    frames[id] = f;
+    f.srcdoc = srcdoc(c.tag, c.sample, c.code, id);
+    box.append(f);
+  }
+  function renderList() {
+    const top = el("div", "bcm-card");
+    top.append(el("div", "bcm-lbl", "봇카드 선택"));
+    const row = el("div", "bcm-row");
+    const sel = el("select");
+    sel.append(new Option("— 캐릭터를 고르세요 —", ""));
+    for (const c of chars)
+      sel.append(new Option(c.name, c.id, false, c.id === charId));
+    sel.addEventListener("change", () => loadComps(sel.value));
+    const re = el("button", "ec-ib", "↻");
+    re.title = "새로고침";
+    re.addEventListener("click", async () => {
+      await loadChars();
+      await loadComps(charId);
+    });
+    row.append(sel, re);
+    top.append(row, el("div", "bcm-hint", "여기서 넣은 컴포넌트는 그 봇카드 안에 저장돼서 카드와 함께 다녀요. 채팅에서 그리고 명령어를 처리하는 건 JSX 러너 확장이 해요."));
+    wrap.append(top);
+    if (!charId)
+      return;
+    if (busyMsg) {
+      wrap.append(el("div", "ec-empty", busyMsg));
+      return;
+    }
+    const listCard = el("div", "bcm-card");
+    listCard.append(el("div", "bcm-sect", "\uD83E\uDDE9 " + charName + "의 컴포넌트"));
+    if (!comps.length)
+      listCard.append(el("div", "ec-empty", "아직 없어요. 아래에서 AI로 만들거나 기본 템플릿을 가져오세요."));
+    comps.forEach((c, i) => {
+      const it = el("div", "bcm-card ec-item" + (c.enabled === false ? " ec-off" : ""));
+      it.style.margin = "10px 0 0";
+      const t = el("div", "t");
+      t.append(el("b", "", c.name || c.tag));
+      const sw = el("label", "ec-sw");
+      const cb = el("input");
+      cb.type = "checkbox";
+      cb.checked = c.enabled !== false;
+      cb.addEventListener("change", () => save(comps.map((x, j) => j === i ? { ...x, enabled: cb.checked } : x), cb.checked ? "봇카드에 넣었어요." : "봇카드에서 뺐어요 (설정은 남아 있어요)."));
+      sw.append(cb, doc.createTextNode(cb.checked ? "사용 중" : "제외됨"));
+      t.append(sw);
+      const meta = el("div", "ec-meta");
+      meta.innerHTML = '블록 <span class="ec-tag">```' + esc(c.tag) + "</span>" + (c.command ? ' · 명령어 <span class="ec-tag">' + esc(c.command) + "</span>" : "") + (BUILTIN_BODIES[c.tag] ? " · 기본 디자인 대체" : "");
+      const btns = el("div", "bcm-row");
+      const eb = el("button", "ec-ib", "편집");
+      eb.addEventListener("click", () => {
+        editing = i;
+        draft = { ...c };
+        render();
+      });
+      const db = el("button", "ec-ib", "삭제");
+      db.style.color = "var(--lumiverse-danger,#e66)";
+      db.addEventListener("click", () => {
+        if (view.confirm && !view.confirm('"' + (c.name || c.tag) + '" 을(를) 봇카드에서 완전히 지울까요?'))
+          return;
+        save(comps.filter((_, j) => j !== i), "삭제했어요.");
+      });
+      btns.append(eb, db);
+      it.append(t, meta, btns);
+      listCard.append(it);
+    });
+    wrap.append(listCard);
+    const ai = el("div", "bcm-card");
+    ai.append(el("div", "bcm-sect", "✨ AI로 만들기"));
+    ai.append(el("div", "bcm-secs", "필요한 UI를 말로 적으면 연결된 AI가 데이터 형식·명령어·JSX 코드까지 한 번에 만들어요. 봇카드 설정도 참고해요."));
+    const req = el("textarea");
+    req.placeholder = "예) MMORPG 상태창. 레벨, HP/MP 바, 골드, 장비 슬롯 4칸, 최근 획득 아이템. 명령어는 !상태";
+    req.rows = 3;
+    const gb = el("button", "bcm-btn pri", "✨ 자동 생성");
+    gb.style.marginTop = "8px";
+    gb.addEventListener("click", async () => {
+      const c = await aiGen(req.value, null, gb);
+      if (!c)
+        return;
+      draft = { ...c, enabled: true };
+      editing = -1;
+      render();
+      toast("만들었어요! 미리보기 확인 후 저장하세요.");
+    });
+    ai.append(req, gb);
+    wrap.append(ai);
+    const man = el("div", "bcm-card");
+    man.append(el("div", "bcm-sect", "직접 만들기"));
+    const r2 = el("div", "bcm-row");
+    r2.style.marginTop = "8px";
+    const base = el("select");
+    for (const k of Object.keys(BUILTIN_BODIES))
+      base.append(new Option("기본: " + NAMES[k] + " (" + k + ")", k));
+    const cp = el("button", "ec-ib", "가져오기");
+    cp.addEventListener("click", () => {
+      const k = base.value;
+      draft = { name: NAMES[k] + " (수정본)", tag: k, command: "", instruction: "", sample: BUILTIN_SAMPLES[k] || "", code: String(BUILTIN_BODIES[k]).trim() + `
+`, enabled: true };
+      editing = -1;
+      render();
+    });
+    r2.append(base, cp);
+    const nb = el("button", "bcm-btn sec", "＋ 빈 컴포넌트");
+    nb.style.marginTop = "8px";
+    nb.addEventListener("click", () => {
+      draft = { name: "", tag: "", command: "", instruction: "", sample: "", enabled: true, code: `function App(){
+  return <div style={{padding:14,borderRadius:12,background:'#17121f',color:'#eee'}}>{RAW}</div>;
+}
+` };
+      editing = -1;
+      render();
+    });
+    man.append(r2, nb, el("div", "bcm-hint", "기본 명령어(!카톡 · !훔쳐보기 카톡 · !검색 · !슬쩍검색)는 JSX 러너에 항상 켜져 있어요. 같은 블록 이름(kakao 등)으로 저장하면 이 캐릭터에서만 디자인이 바뀌어요."));
+    wrap.append(man);
+  }
+  function renderEditor() {
+    const c = draft || {};
+    const head = el("div", "bcm-row");
+    head.style.justifyContent = "space-between";
+    head.style.marginBottom = "10px";
+    const back = el("button", "ec-ib", "← 목록");
+    back.addEventListener("click", () => {
+      editing = null;
+      draft = null;
+      render();
+    });
+    head.append(back, el("b", "", editing === -1 ? "새 컴포넌트 · " + charName : "컴포넌트 편집 · " + charName));
+    wrap.append(head);
+    const card = el("div", "bcm-card");
+    const field = (label, node, hint) => {
+      card.append(el("div", "bcm-lbl", label));
+      if (hint)
+        card.append(el("div", "bcm-hint", hint));
+      card.append(node);
+      const g = el("div");
+      g.style.height = "10px";
+      card.append(g);
+    };
+    const inp = (v, ph) => {
+      const i = el("input");
+      i.type = "text";
+      i.value = v || "";
+      i.placeholder = ph;
+      return i;
+    };
+    const ta = (v, cls, ph = "") => {
+      const t = el("textarea", cls);
+      t.value = v || "";
+      t.placeholder = ph;
+      t.spellcheck = false;
+      return t;
+    };
+    const fName = inp(c.name, "예: AMO 상태창");
+    const fTag = inp(c.tag, "예: status");
+    const fCmd = inp(c.command, "예: !상태 (없어도 돼요)");
+    const fIns = ta(c.instruction, "ec-ins", "Show the status. Lines: #name <name> / hp|<now>|<max> …");
+    const fSample = ta(c.sample, "ec-sample");
+    const fCode = ta(c.code, "ec-code");
+    field("이름", fName);
+    field("블록 이름", fTag, "모델이 ```이 이름 으로 출력하면 이 컴포넌트로 그려져요. 영문 소문자·숫자·-·_");
+    field("명령어", fCmd, "채팅에 이 명령어를 보내면 JSX 러너가 아래 형식 지시를 그 턴에 붙여요. {arg} = 명령어 뒤에 쓴 말");
+    field("형식 지시 (모델에게 전달)", fIns);
+    field("샘플 데이터 (미리보기용)", fSample);
+    field("JSX 코드", fCode, "function App() 필수 · RAW(블록 내용) · D(파싱 결과) · Phone · Scroll · Avatar · Bubbles · Room 사용 가능");
+    wrap.append(card);
+    const read = () => ({ ...draft || {}, name: fName.value.trim(), tag: fTag.value.trim().toLowerCase(), command: fCmd.value.trim(), instruction: fIns.value, sample: fSample.value, code: fCode.value });
+    const fix = el("div", "bcm-card");
+    fix.append(el("div", "bcm-sect", "✨ AI로 고치기"));
+    const fixReq = el("textarea");
+    fixReq.rows = 2;
+    fixReq.placeholder = "예) 배경을 어두운 보라색으로, HP 바에 애니메이션 추가";
+    const fixBtn = el("button", "bcm-btn sec", "✨ 이대로 고쳐 줘");
+    fixBtn.style.marginTop = "8px";
+    fixBtn.addEventListener("click", async () => {
+      const cur = read();
+      const r = await aiGen(fixReq.value, cur, fixBtn);
+      if (!r)
+        return;
+      draft = { ...cur, ...r, tag: cur.tag || r.tag, command: cur.command || r.command, id: cur.id };
+      render();
+      toast("고쳤어요. 미리보기로 확인하세요.");
+    });
+    fix.append(fixReq, fixBtn);
+    wrap.append(fix);
+    const box = el("div", "ec-prev");
+    const bar = el("div", "bcm-btn2");
+    const pv = el("button", "bcm-btn sec", "\uD83D\uDC40 미리보기");
+    const sv = el("button", "bcm-btn pri", "\uD83D\uDCBE 봇카드에 저장");
+    pv.addEventListener("click", () => {
+      draft = read();
+      preview(box, draft);
+    });
+    sv.addEventListener("click", () => {
+      const f = read();
+      if (!TAG_RE.test(f.tag) || ["jsx", "tsx", "react"].includes(f.tag)) {
+        toast("블록 이름은 영문 소문자로 시작하고 소문자·숫자·-·_ 만 쓸 수 있어요 (jsx·tsx·react 제외).");
+        return;
+      }
+      if (f.command && !f.command.startsWith("!")) {
+        toast("명령어는 ! 로 시작해야 해요.");
+        return;
+      }
+      if (!/function\s+App\s*\(/.test(f.code)) {
+        toast("JSX 코드에 function App() 이 있어야 해요.");
+        return;
+      }
+      const list = comps.slice();
+      if (list.some((x, j) => x.tag === f.tag && j !== editing)) {
+        toast('블록 이름 "' + f.tag + '" 은 이미 다른 컴포넌트가 쓰고 있어요.');
+        return;
+      }
+      if (editing !== null && editing >= 0)
+        list[editing] = f;
+      else
+        list.push(f);
+      save(list, "✅ 봇카드에 저장했어요!");
+    });
+    bar.append(pv, sv);
+    wrap.append(bar, box);
+    if (editing === -1 && draft && draft.code)
+      preview(box, draft);
+  }
+  function esc(t) {
+    return String(t == null ? "" : t).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+  }
+  function render() {
+    wrap.innerHTML = "";
+    if (editing !== null && charId)
+      renderEditor();
+    else
+      renderList();
+  }
+  let opened = false;
+  async function open() {
+    const want = currentCharId();
+    if (!opened || !chars.length) {
+      await loadChars();
+      opened = true;
+    }
+    if (want && want !== charId)
+      await loadComps(want);
+    else
+      render();
+  }
+  return { el: wrap, open, destroy: () => view.removeEventListener("message", onMsg) };
+}
+
 // src/frontend.ts
 /*!
  * 엔키폼 (Enkiform) — frontend
@@ -1435,7 +2045,7 @@ var FIELDS = [
 function setup(ctx) {
   const doc = document;
   const style = doc.createElement("style");
-  style.textContent = CSS2 + MEM_CSS;
+  style.textContent = CSS2 + MEM_CSS + COMP_CSS;
   doc.head.appendChild(style);
   const card = {};
   let image = null;
@@ -1468,7 +2078,8 @@ function setup(ctx) {
   const segImport = el("button", "", "이식");
   const segCreate = el("button", "", "제작");
   const segMem = el("button", "", "\uD83E\uDDE0 기억");
-  seg.append(segStudio, segImport, segCreate, segMem);
+  const segComp = el("button", "", "\uD83E\uDDE9 UI");
+  seg.append(segStudio, segImport, segCreate, segMem, segComp);
   const top = el("div", "bcm-top");
   const impWrap = el("div", "bcm-card");
   impWrap.append(elLabel("캐릭터 프롬프트 붙여넣기"));
@@ -1641,6 +2252,9 @@ function setup(ctx) {
   const mem = createMemoryPanel(doc, (t, x) => send(t, x), (m) => showToast(m));
   mem.el.style.display = "none";
   root.insertBefore(mem.el, toast);
+  const comp = createComponentPanel(doc, (t, x) => send(t, x || {}), (m) => showToast(m), () => editingId || profId);
+  comp.el.style.display = "none";
+  root.insertBefore(comp.el, toast);
   function elLabel(t) {
     const d = el("div", "bcm-lbl");
     d.append(el("span", "", t));
@@ -1990,9 +2604,13 @@ function setup(ctx) {
     segImport.className = m === "import" ? "on" : "";
     segCreate.className = m === "create" ? "on" : "";
     segMem.className = m === "memory" ? "on" : "";
-    const editor = m !== "studio" && m !== "memory";
+    segComp.className = m === "comp" ? "on" : "";
+    const editor = m !== "studio" && m !== "memory" && m !== "comp";
     studioWrap.style.display = m === "studio" ? "" : "none";
     mem.el.style.display = m === "memory" ? "" : "none";
+    comp.el.style.display = m === "comp" ? "" : "none";
+    if (m === "comp")
+      comp.open();
     if (m === "memory")
       mem.open();
     top.style.display = m === "import" || m === "create" ? "" : "none";
@@ -2828,6 +3446,7 @@ function setup(ctx) {
   segImport.addEventListener("click", () => setMode("import"));
   segCreate.addEventListener("click", () => setMode("create"));
   segMem.addEventListener("click", () => setMode("memory"));
+  segComp.addEventListener("click", () => setMode("comp"));
   impBtn.addEventListener("click", doImport);
   quickBtn.addEventListener("click", () => runQuick(true));
   let qt = null;
@@ -2950,6 +3569,9 @@ function setup(ctx) {
     }
   } catch {}
   return () => {
+    try {
+      comp.destroy();
+    } catch {}
     try {
       offMsg && offMsg();
     } catch {}

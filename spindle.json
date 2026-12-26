@@ -1,11 +1,11 @@
 {
-  "version": "0.7.1",
+  "version": "0.8.0",
   "name": "엔키폼",
   "identifier": "lv_botcard_maker",
   "author": "show1485-hub",
   "github": "https://github.com/show1485-hub/ENKIFORM",
   "homepage": "https://github.com/show1485-hub/ENKIFORM",
-  "description": "엔키폼(Enkiform): 루미버스를 AI 챗 플랫폼처럼. 내 캐릭터 카드 목록(찜·태그 필터), 티팟 스타일 프로필과 대화시작, 캐릭터 제작·수정·이식, 🧠 기억 탭(자동 기억 보기·바로잡기 + 기억 노트 보조 삽입), 채팅 보정(문단·대사 색).",
+  "description": "엔키폼(Enkiform): 루미버스를 AI 챗 플랫폼처럼. 내 캐릭터 카드 목록(찜·태그 필터), 티팟 스타일 프로필과 대화시작, 캐릭터 제작·수정·이식, 🧠 기억 탭(자동 기억 보기·바로잡기 + 기억 노트 보조 삽입), 채팅 보정(문단·대사 색), 🧩 UI 탭(봇카드에 JSX 컴포넌트 넣기·빼기 + AI 자동 생성, 실행은 JSX 러너).",
   "permissions": [
     "characters",
     "generation",

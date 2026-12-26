@@ -7,6 +7,7 @@
 import { quickParse } from './parse';
 import { startChatFix, isChatFixOn, setChatFixOn } from './chatfix';
 import { createMemoryPanel, MEM_CSS } from './memory';
+import { createComponentPanel, COMP_CSS } from './components';
 
 type Ctx = any;
 
@@ -250,12 +251,12 @@ const FIELDS: Array<{ k: string; label: string; ta: boolean; ai: boolean; ph?: s
 export function setup(ctx: Ctx) {
   const doc = document;
   const style = doc.createElement('style');
-  style.textContent = CSS + MEM_CSS;
+  style.textContent = CSS + MEM_CSS + COMP_CSS;
   doc.head.appendChild(style);
 
   const card: any = {};
   let image: { b64: string; mime: string; filename: string } | null = null;
-  let mode: 'studio' | 'import' | 'create' | 'edit' | 'memory' = 'studio';
+  let mode: 'studio' | 'import' | 'create' | 'edit' | 'memory' | 'comp' = 'studio';
   let editingId: string | null = null;
   let avatarUrl: string | null = null;
   let reqSeq = 0;
@@ -280,7 +281,8 @@ export function setup(ctx: Ctx) {
   const segImport = el('button', '', '이식') as HTMLButtonElement;
   const segCreate = el('button', '', '제작') as HTMLButtonElement;
   const segMem = el('button', '', '🧠 기억') as HTMLButtonElement;
-  seg.append(segStudio, segImport, segCreate, segMem);
+  const segComp = el('button', '', '🧩 UI') as HTMLButtonElement;
+  seg.append(segStudio, segImport, segCreate, segMem, segComp);
 
   // 모드별 상단 영역
   const top = el('div', 'bcm-top');
@@ -417,6 +419,9 @@ export function setup(ctx: Ctx) {
   const mem = createMemoryPanel(doc, (t, x) => send(t, x), (m) => showToast(m));
   mem.el.style.display = 'none';
   root.insertBefore(mem.el, toast);
+  const comp = createComponentPanel(doc, (t, x) => send(t, x || {}), (m) => showToast(m), () => editingId || profId);
+  comp.el.style.display = 'none';
+  root.insertBefore(comp.el, toast);
 
   function elLabel(t: string) { const d = el('div', 'bcm-lbl'); d.append(el('span', '', t)); return d; }
 
@@ -613,16 +618,19 @@ export function setup(ctx: Ctx) {
     renderPreview();
   }
 
-  function setMode(m: 'studio' | 'import' | 'create' | 'edit' | 'memory') {
+  function setMode(m: 'studio' | 'import' | 'create' | 'edit' | 'memory' | 'comp') {
     if (editingId && m !== 'edit') { leaveEdit(); resetForm(); }
     mode = m;
     segStudio.className = m === 'studio' || m === 'edit' ? 'on' : '';
     segImport.className = m === 'import' ? 'on' : '';
     segCreate.className = m === 'create' ? 'on' : '';
     segMem.className = m === 'memory' ? 'on' : '';
-    const editor = m !== 'studio' && m !== 'memory';
+    segComp.className = m === 'comp' ? 'on' : '';
+    const editor = m !== 'studio' && m !== 'memory' && m !== 'comp';
     studioWrap.style.display = m === 'studio' ? '' : 'none';
     mem.el.style.display = m === 'memory' ? '' : 'none';
+    comp.el.style.display = m === 'comp' ? '' : 'none';
+    if (m === 'comp') comp.open();
     if (m === 'memory') mem.open();
     top.style.display = m === 'import' || m === 'create' ? '' : 'none';
     impWrap.style.display = m === 'import' ? '' : 'none';
@@ -1144,6 +1152,7 @@ export function setup(ctx: Ctx) {
   segImport.addEventListener('click', () => setMode('import'));
   segCreate.addEventListener('click', () => setMode('create'));
   segMem.addEventListener('click', () => setMode('memory'));
+  segComp.addEventListener('click', () => setMode('comp'));
   impBtn.addEventListener('click', doImport);
   quickBtn.addEventListener('click', () => runQuick(true));
   // 붙여넣으면 즉시, 타이핑하면 잠깐 멈췄을 때 자동 분배
@@ -1213,6 +1222,7 @@ export function setup(ctx: Ctx) {
   } catch {}
 
   return () => {
+    try { comp.destroy(); } catch {}
     try { offMsg && offMsg(); } catch {}
     closeLightbox(); closePop(); clearTimeout(toastT); try { chatFix && chatFix.stop(); } catch {} doc.removeEventListener('keydown', onKey);
     try { ro && ro.disconnect(); } catch {}
