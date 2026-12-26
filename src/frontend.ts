@@ -251,7 +251,17 @@ const FIELDS: Array<{ k: string; label: string; ta: boolean; ai: boolean; ph?: s
 export function setup(ctx: Ctx) {
   const doc = document;
   const style = doc.createElement('style');
-  style.textContent = CSS + MEM_CSS + COMP_CSS;
+  // 루미버스 알림(토스트) 가독성 보정: 토스트 배경은 테마와 상관없이 항상 진한 색인데,
+  // 글자는 테마 글자색(라이트 테마면 진한 회색)을 써서 안 보이는 문제를 고친다.
+  const TOAST_FIX = `
+[role="alert"][class*="toast"] [class*="title"],
+[role="alert"][class*="toast"] [class*="message"],
+[role="alert"][class*="toast"] [class*="actionBtn"]{color:#f5f3ff !important}
+[role="alert"][class*="toast"] [class*="message"]{opacity:.9}
+[role="alert"][class*="toast"] [class*="closeBtn"]{color:rgba(255,255,255,.75) !important;background:rgba(255,255,255,.12) !important}
+[role="alert"][class*="toast"] [class*="actionBtn"]:hover{background:rgba(255,255,255,.14) !important}
+`;
+  style.textContent = CSS + MEM_CSS + COMP_CSS + TOAST_FIX;
   doc.head.appendChild(style);
 
   const card: any = {};

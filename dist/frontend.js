@@ -2045,7 +2045,15 @@ var FIELDS = [
 function setup(ctx) {
   const doc = document;
   const style = doc.createElement("style");
-  style.textContent = CSS2 + MEM_CSS + COMP_CSS;
+  const TOAST_FIX = `
+[role="alert"][class*="toast"] [class*="title"],
+[role="alert"][class*="toast"] [class*="message"],
+[role="alert"][class*="toast"] [class*="actionBtn"]{color:#f5f3ff !important}
+[role="alert"][class*="toast"] [class*="message"]{opacity:.9}
+[role="alert"][class*="toast"] [class*="closeBtn"]{color:rgba(255,255,255,.75) !important;background:rgba(255,255,255,.12) !important}
+[role="alert"][class*="toast"] [class*="actionBtn"]:hover{background:rgba(255,255,255,.14) !important}
+`;
+  style.textContent = CSS2 + MEM_CSS + COMP_CSS + TOAST_FIX;
   doc.head.appendChild(style);
   const card = {};
   let image = null;
